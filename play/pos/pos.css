@@ -613,3 +613,23 @@ body.sheet-open{overflow:hidden}
 
 .backdate-rejected-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.backdate-rejected-actions>small{grid-column:1/-1}.backdate-rejected-actions>button{width:100%;min-width:0;min-height:42px;flex:none;white-space:normal;line-height:1.35}.backdate-rejected-actions>button[data-action="backdate_reapply"]{grid-column:1/-1}.backdate-rejected-actions>button:disabled{opacity:.6;cursor:not-allowed}
 @media(max-width:520px){.backdate-rejected-actions{grid-template-columns:1fr}.backdate-rejected-actions>button[data-action="backdate_reapply"]{grid-column:auto}}
+
+.backdate-payment-overlay{position:fixed;inset:0;z-index:500;background:rgba(5,10,8,.78);backdrop-filter:blur(5px);display:grid;place-items:center;padding:18px}
+.backdate-payment-dialog{position:relative;width:min(440px,100%);max-height:min(90dvh,760px);overflow:auto;padding:26px;border:1px solid #bda86e;border-radius:18px;background:linear-gradient(145deg,#202e27,#151e19);box-shadow:0 24px 80px #0009;color:#eee8d8}
+.backdate-payment-close{position:absolute;right:14px;top:12px;border:1px solid #657267;border-radius:50%;width:34px;height:34px;background:transparent;color:#d9ddcf;font-size:22px;line-height:1}
+.backdate-payment-eyebrow{margin:0 0 8px;color:#d8bd79;font-size:10px;font-weight:800;letter-spacing:.14em}
+.backdate-payment-dialog h2{margin:0;font-size:23px;color:#f0e5c6}
+.backdate-payment-order{margin:8px 0 18px;color:#adb8a9;font-size:13px}
+.backdate-payment-order strong{color:#e6dec9}
+.backdate-payment-amount{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;margin:0 0 18px;border:1px solid #bba66e55;border-radius:13px;background:#0e1712}
+.backdate-payment-amount small{color:#b6c0b2;font-size:12px}
+.backdate-payment-amount strong{color:#e8cf8a;font-size:28px;font-variant-numeric:tabular-nums}
+.backdate-payment-field{display:grid;gap:7px;margin:14px 0;color:#d8d9ce;font-size:12px}
+.backdate-payment-field select,.backdate-payment-field textarea{width:100%;min-height:44px;padding:11px 12px;border:1px solid #657267;border-radius:10px;background:#111a15;color:#f0eddf;font:inherit}
+.backdate-payment-field textarea{min-height:78px;resize:vertical}
+.backdate-payment-hint{margin:14px 0 20px;color:#aeb8a9;font-size:12px;line-height:1.6}
+.backdate-payment-actions{display:flex;justify-content:flex-end;gap:10px}
+.backdate-payment-actions button{min-height:44px;padding:10px 16px;border-radius:10px;font-weight:700}
+.backdate-payment-actions .quiet{border:1px solid #657267;background:transparent;color:#d9ddcf}
+.backdate-payment-actions .primary{border:1px solid #ddc27d;background:#ddc27d;color:#1c211b}
+@media(max-width:480px){.backdate-payment-dialog{padding:22px 18px}.backdate-payment-dialog h2{font-size:20px}.backdate-payment-actions{display:grid;grid-template-columns:1fr 1.5fr}}
