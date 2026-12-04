@@ -13,7 +13,9 @@ test('all work entry points expose one KDS and one open-tab window',()=>{
 });
 
 test('KDS and settlement queues are separated by order state',()=>{
- assert.match(js,/row\.status==='confirmed'&&!\['pending','approved'\]\.includes\(row\.backdate_approval_status\)&&productionItems\(row\)\.some\(item=>!item\.fulfilled\)/);
+ assert.match(js,/!\['pending','approved'\]\.includes\(row\.backdate_approval_status\)/);
+ assert.match(js,/row\.backdate_approval_status==='approved'&&!!row\.backdate_collected_at/);
+ assert.match(js,/!\['awaiting_payment','rejected'\]\.includes\(row\.backdate_approval_status\)/);
  assert.match(js,/function productionItems\(row\)/);assert.match(js,/if\(item\.name==='Freeflow Male'\|\|item\.name==='Freeflow Female'\|\|state\.catalog\.some/);
  assert.match(js,/if\(item\.store_box_item\)\{const prep=row\.package_preps/);
  assert.match(js,/yt_pos_kds_package_preps/);
