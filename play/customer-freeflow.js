@@ -77,7 +77,7 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
  async function restore(token){const credential=prepareGuestRestore(localStorage,token);await guestRPC('restore',credential,{token});finishGuestRestore(localStorage,credential);activateGuest(credential);onGuestMode(!getUser());await refreshAccess();const u=new URL(location.href);u.searchParams.delete('freeflow_restore');history.replaceState(null,'',u.href);toast(t('restored'));await open();}
  async function open(initialTab='menu'){
   if(!getIdentity())throw Error('freeflow_member_missing');clearInterval(timer);mount();chooserPaint=null;
-  const view=++epoch;viewMode=initialTab==='history'?'history':'order';let tab=initialTab,month='',note='',selected=null,cached=[],signature=null,proxy=false,cart=new Map(),batchRetry=null,cartOpen=false,search='';
+  const view=++epoch;viewMode=initialTab==='history'?'history':'order';let tab=initialTab,month='',note='',selected=null,cached=[],signature=null,proxy=false,cart=new Map(),batchRetry=null,cartOpen=false,search='',orderNotice=false;
   const batchKey='yt-ff-batch:'+getIdentity().id;try{batchRetry=JSON.parse(sessionStorage.getItem(batchKey)||'null');if(batchRetry?.items){proxy=true;cartOpen=true;cart=new Map(batchRetry.items.map(i=>[i.product_id,i.quantity]));note=batchRetry.note||'';}}catch{}
   showSheet(t(initialTab==='history'?'history':'order'),'FREEFLOW');sheetHtml(`<div class="ff-shop" id="freeflowCustomer"><div class="ff-shop-empty">${esc(t('loading'))}</div></div>`);
   const glass='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 10h28L24 27 10 10Zm14 17v12m-8 0h16M14 15h20M29 6l-8 15"/></svg>';
@@ -109,6 +109,7 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
      <button type="button" data-ff-tab="queue" ${orderAccess?'':'hidden'} class="${tab==='queue'?'active':''}" aria-pressed="${tab==='queue'}">${esc(t('pending'))}<span>${waiting}</span></button>
      <button type="button" data-ff-tab="history" class="${tab==='history'?'active':''}" aria-pressed="${tab==='history'}">${esc(t('history'))}</button>
     </nav>
+    ${tab==='menu'&&orderNotice?`<aside class="ff-made-to-order" role="status"><strong>${esc(t('made_to_order_title'))}</strong><span>${esc(t('made_to_order_body'))}</span></aside>`:''}
     ${tab==='menu'?`<section class="ff-group-capacity"><div><strong>${esc(t('group_remaining',{count:remaining}))}</strong><span>${esc(t('group_queue',{waiting,limit}))}</span></div><label><input type="checkbox" id="ffProxy" ${proxy?'checked':''} ${batchRetry||inflight?'disabled':''}><span>${esc(t('proxy'))}<small>${esc(t('proxy_hint'))}</small></span></label><details class="ff-proxy-help"><summary>${esc(t('proxy_help_title'))}</summary><div><p>${esc(t('self_order_help'))}</p><p>${esc(t('proxy_order_help'))}</p><p>${esc(t('shared_limit_help'))}</p><p>${esc(t('proxy_example'))}</p></div></details></section>
      ${pending&&!proxy?`<button type="button" class="ff-order-waiting" id="ffViewPending">${esc(t('pending'))} · ${ownPending.length} ${esc(t('cups'))}</button>`:''}
      <label class="ff-menu-search"><span class="ff-search-label">${esc(t('search_drinks'))}</span><input id="ffDrinkSearch" type="search" placeholder="${esc(t('search_drinks'))}" value="${esc(search)}" autocomplete="off"></label>
@@ -140,12 +141,12 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
   await refresh(true);if(view===epoch)timer=setInterval(()=>{if(!document.hidden)refresh().catch(()=>{});},5000);
  }
  async function order(b,view,refresh,note=''){if(inflight)return;inflight=true;const root=document.getElementById('freeflowCustomer');root?.querySelectorAll('button').forEach(x=>x.disabled=true);const key='yt-ff-order:'+getIdentity().id;let accepted=false;
- try{const draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;sessionStorage.removeItem(key);toast(t('sent'));}
+ try{const draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));paint(cached);}
  catch(e){if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
  finally{inflight=false;if(view===epoch){try{await refresh(true,accepted);}catch{root?.querySelectorAll('button').forEach(x=>x.disabled=false);toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}}
  }
  async function batchOrder(view,draft,key,refresh){if(inflight)return;inflight=true;document.getElementById('freeflowCustomer')?.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=true);let accepted=false,uncertain=false;
- try{const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;uncertain=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;uncertain=false;sessionStorage.removeItem(key);toast(t('sent'));}
+ try{const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;uncertain=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;uncertain=false;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));paint(cached);}
  catch(e){if(!uncertain||e.code){uncertain=false;sessionStorage.removeItem(key);}toast(errorText(e),true);}
  finally{inflight=false;if(view===epoch)try{await refresh(accepted,uncertain,draft);}catch{toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}
  }
