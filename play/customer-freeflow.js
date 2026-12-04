@@ -5,7 +5,7 @@ import {guestStorageKey,readGuestCredential,ensureGuestCredential,prepareGuestRe
 import {ffError,freezeFreeflowRequest,freezeFreeflowBatch} from './freeflow-core.mjs?v=20261127-stock-reasons-v46';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onGuestMode=()=>{},closeSheet=()=>{},onNeedLogin=()=>{},getLocale=()=> 'zh',setLocale=null,onImportLogin=()=>{}}){
- let guestToken=null,guestGeneration=0,localLanguage=null,repaint=null,chooserPaint=null,lastRows=[],viewMode='order';
+ let guestToken=null,guestGeneration=0,localLanguage=null,repaint=null,chooserPaint=null,lastRows=[],viewMode='order',orderNotice=false;
  const language=()=>String(localLanguage||getLocale()).startsWith('en')?'en':'zh';
  const t=(key,vars)=>freeflowText(language(),key,vars);
  const errorText=e=>ffError(e,language());
@@ -77,7 +77,7 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
  async function restore(token){const credential=prepareGuestRestore(localStorage,token);await guestRPC('restore',credential,{token});finishGuestRestore(localStorage,credential);activateGuest(credential);onGuestMode(!getUser());await refreshAccess();const u=new URL(location.href);u.searchParams.delete('freeflow_restore');history.replaceState(null,'',u.href);toast(t('restored'));await open();}
  async function open(initialTab='menu'){
   if(!getIdentity())throw Error('freeflow_member_missing');clearInterval(timer);mount();chooserPaint=null;
-  const view=++epoch;viewMode=initialTab==='history'?'history':'order';let tab=initialTab,month='',note='',selected=null,cached=[],signature=null,proxy=false,cart=new Map(),batchRetry=null,cartOpen=false,search='',orderNotice=false;
+  const view=++epoch;orderNotice=false;viewMode=initialTab==='history'?'history':'order';let tab=initialTab,month='',note='',selected=null,cached=[],signature=null,proxy=false,cart=new Map(),batchRetry=null,cartOpen=false,search='';
   const batchKey='yt-ff-batch:'+getIdentity().id;try{batchRetry=JSON.parse(sessionStorage.getItem(batchKey)||'null');if(batchRetry?.items){proxy=true;cartOpen=true;cart=new Map(batchRetry.items.map(i=>[i.product_id,i.quantity]));note=batchRetry.note||'';}}catch{}
   showSheet(t(initialTab==='history'?'history':'order'),'FREEFLOW');sheetHtml(`<div class="ff-shop" id="freeflowCustomer"><div class="ff-shop-empty">${esc(t('loading'))}</div></div>`);
   const glass='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 10h28L24 27 10 10Zm14 17v12m-8 0h16M14 15h20M29 6l-8 15"/></svg>';
@@ -141,12 +141,12 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
   await refresh(true);if(view===epoch)timer=setInterval(()=>{if(!document.hidden)refresh().catch(()=>{});},5000);
  }
  async function order(b,view,refresh,note=''){if(inflight)return;inflight=true;const root=document.getElementById('freeflowCustomer');root?.querySelectorAll('button').forEach(x=>x.disabled=true);const key='yt-ff-order:'+getIdentity().id;let accepted=false;
- try{const draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));paint(cached);}
+ try{const draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
  catch(e){if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
  finally{inflight=false;if(view===epoch){try{await refresh(true,accepted);}catch{root?.querySelectorAll('button').forEach(x=>x.disabled=false);toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}}
  }
  async function batchOrder(view,draft,key,refresh){if(inflight)return;inflight=true;document.getElementById('freeflowCustomer')?.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=true);let accepted=false,uncertain=false;
- try{const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;uncertain=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;uncertain=false;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));paint(cached);}
+ try{const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;uncertain=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;uncertain=false;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
  catch(e){if(!uncertain||e.code){uncertain=false;sessionStorage.removeItem(key);}toast(errorText(e),true);}
  finally{inflight=false;if(view===epoch)try{await refresh(accepted,uncertain,draft);}catch{toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}
  }
