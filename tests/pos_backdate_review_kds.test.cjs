@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const migration=fs.readFileSync('supabase/migrations/20261016092749_pos_backdate_review_details_kds_filter.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261204161000_kds_only_newly_approved_backdate_orders.sql','utf8');
 const approvals=fs.readFileSync('play/pos/owner-order-approvals.js','utf8');
 const pos=fs.readFileSync('play/pos/pos.js','utf8');
 const admin=fs.readFileSync('play/admin/pos/index.html','utf8');
@@ -9,6 +9,8 @@ assert.match(approvals,/申请营业日/);
 assert.match(approvals,/订单金额/);
 assert.match(approvals,/订单备注/);
 assert.match(approvals,/x\.items/);
-assert.match(pos,/!\['pending','approved'\]\.includes\(row\.backdate_approval_status\)/,'backdated orders never enter KDS productionRows');
+assert.match(migration,/coalesce\(o\.backdate_approval_status,'none'\) not in\('awaiting_payment','pending','rejected'\) and \(o\.backdate_approval_status<>'approved' or o\.backdate_collected_at is not null\)/,'only newly approved paid backdates can enter server KDS');
+assert.match(pos,/!\['pending','approved'\]\.includes\(row\.backdate_approval_status\)/,'pending approvals stay out of productionRows');
+assert.match(pos,/row\.backdate_approval_status==='approved'&&!!row\.backdate_collected_at/,'only newly paid approved backdates enter productionRows');
 assert.match(admin,/pos\.js\?v=[^"\s]+/);
 console.log('Backdate approval details and KDS exclusion checks passed');
