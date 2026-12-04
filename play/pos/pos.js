@@ -85,7 +85,8 @@ const isOwner=()=>state.identity?.can_owner===true||state.identity?.role==='owne
 const isOwnerLimited=()=>state.identity?.can_owner_limited===true;
 const isCashier=()=>state.identity?.can_cashier===true||isOwner();
 const isStaff=()=>!!state.identity?.role&&state.identity.role!=='owner'&&state.identity.role!=='cashier';
-function updateCreateHint(){const selectedDay=$('orderBusinessDay')?.value||state.businessDay;const backdated=!!state.businessDay&&selectedDay!==state.businessDay;const locked=state.draftSaving||!!state.pendingSubmit;$('checkoutPayLater').disabled=locked||backdated;if(backdated){$('checkoutPayNow').checked=true;$('checkoutPayLater').checked=false;$('createHint').textContent='选择了非今天的营业日：回填订单不能挂单，只能直接付；提交后进入 Owner 审批。';return;}const payNow=$('checkoutPayNow').checked;if(isCashier()&&$('cashierDirect').checked)$('createHint').textContent=payNow?'下单后立即打开收款；订单同时进入吧台 KDS。':'订单直接进入吧台 KDS，出品后进入挂单收款。';else $('createHint').textContent=payNow?'若 Owner 开启审核，Cashier 接单后打开收款；若关闭审核，下单后立即打开收款。':'订单按 Owner 的审核设置进入流程；未付款订单可在「待付款」中随时结账。';}
+function syncBackdatePaymentMode(){const selectedDay=$('orderBusinessDay')?.value||state.businessDay;const backdated=!!state.businessDay&&selectedDay!==state.businessDay;const locked=state.draftSaving||!!state.pendingSubmit;const later=$('checkoutPayLater');later.disabled=locked||backdated;later.closest('label')?.classList.toggle('mode-disabled',backdated);const note=later.parentElement?.querySelector('small');if(note)note.textContent=backdated?'回填订单不可挂单':'出品后再收款';if(backdated){$('checkoutPayNow').checked=true;later.checked=false;}return backdated;}
+function updateCreateHint(){const backdated=syncBackdatePaymentMode();if(backdated){$('createHint').textContent='选择了非今天的营业日：回填订单不能挂单，只能直接付；提交后进入 Owner 审批。';return;}const payNow=$('checkoutPayNow').checked;if(isCashier()&&$('cashierDirect').checked)$('createHint').textContent=payNow?'下单后立即打开收款；订单同时进入吧台 KDS。':'订单直接进入吧台 KDS，出品后进入挂单收款。';else $('createHint').textContent=payNow?'若 Owner 开启审核，Cashier 接单后打开收款；若关闭审核，下单后立即打开收款。':'订单按 Owner 的审核设置进入流程；未付款订单可在「待付款」中随时结账。';}
 let freeflow=null,consoleUI=null,storeBox=null,limitedReportView=null,orderApprovals=null,orderAppender=null,approvalCount=null;
 const playUpgrade=createPlayWork({db,notice:(message,bad)=>showNotice(message,bad),isOwner,isCashier,isCashierAccount:()=>state.identity?.role==='cashier',qrLibrary:()=>qrLibrary(),getOrders:()=>[...state.active,...state.paid],refreshOrders:()=>refreshOrders(false),onMemberBound:()=>state.selectedOrderCart?refreshOrderCart():undefined});
 globalThis.ytPlayWork=playUpgrade;
@@ -219,7 +220,7 @@ function updateDraftControls(){
  const zeroPurchaseFree=!state.cart.size&&!state.ambassadorDraft&&state.draftSummary?.can_submit&&(state.draftSummary?.holds||[]).some(h=>h.valid&&h.state==='chosen'&&h.discount_type==='free');
  $('createOrderBtn').disabled=state.draftSaving||mutating||(!state.pendingSubmit&&(state.draftLoading||(!state.cart.size&&!state.ambassadorDraft&&!zeroPurchaseFree)||!state.draftSummary?.can_submit));
  for(const id of ['tableInput','orderNote','cashierDirect','checkoutPayNow','checkoutPayLater','orderBusinessDay'])if($(id))$(id).disabled=locked;
- const selectedDay=$('orderBusinessDay')?.value||state.businessDay;const backdated=!!state.businessDay&&selectedDay!==state.businessDay;$('checkoutPayLater').disabled=locked||backdated;
+ syncBackdatePaymentMode();
  const noScan=locked||mutating||state.draftLoading||state.draftSummary?.holds?.some(h=>h.state==='pending');
  $('draftRedeemCheck').disabled=!!noScan;$('draftRedeemScan').disabled=locked||mutating;$('draftRedeemToken').disabled=locked||mutating;
  for(const b of $('draftRewardRows').querySelectorAll('button'))b.disabled=locked||mutating;
