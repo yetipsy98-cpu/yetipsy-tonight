@@ -72,7 +72,7 @@ begin
    'requested_business_day',v_requested,'business_day',v_effective);
 end;
 $function$
-
+;
 CREATE OR REPLACE FUNCTION private.yt_pos_action(p_order uuid, p_action text, p_reason text DEFAULT NULL::text, p_method text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -168,7 +168,7 @@ begin
  return jsonb_build_object('ok',true,'order_id',p_order,'order_no',v.order_no,'action',p_action,'status',v.status,
   'payment_status',v.payment_status,'backdate_approval_pending',v_backdate_staged,'store_box_claims',v_claims);
 end $function$
-
+;
 CREATE OR REPLACE FUNCTION private.yt_pos_owner_backdate_request_review(p_request uuid, p_approve boolean, p_note text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -209,7 +209,7 @@ begin
  return jsonb_build_object('ok',true,'order_id',o.id,'status',case when p_approve then 'approved' else 'rejected' end,
   'business_day',case when p_approve then q.requested_business_day else null end);
 end;$function$
-
+;
 CREATE OR REPLACE FUNCTION private.yt_pos_owner_backdate_requests_list()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -241,7 +241,7 @@ begin
  left join public.work_accounts r on r.auth_user_id=q.reviewer_id;
  return rows;
 end;$function$
-
+;
 CREATE OR REPLACE FUNCTION private.yt_pos_backdate_request_reapply(p_order uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
 declare o public.yt_member_orders%rowtype; q public.yt_pos_order_backdate_requests%rowtype; payable numeric(12,2);
@@ -269,4 +269,3 @@ RETURNS jsonb LANGUAGE sql SET search_path='' AS $function$
  select private.yt_pos_backdate_request_reapply(p_order);
 $function$;
 GRANT EXECUTE ON FUNCTION public.yt_pos_backdate_request_reapply(uuid) TO authenticated;
-
