@@ -219,6 +219,7 @@ function updateDraftControls(){
  const zeroPurchaseFree=!state.cart.size&&!state.ambassadorDraft&&state.draftSummary?.can_submit&&(state.draftSummary?.holds||[]).some(h=>h.valid&&h.state==='chosen'&&h.discount_type==='free');
  $('createOrderBtn').disabled=state.draftSaving||mutating||(!state.pendingSubmit&&(state.draftLoading||(!state.cart.size&&!state.ambassadorDraft&&!zeroPurchaseFree)||!state.draftSummary?.can_submit));
  for(const id of ['tableInput','orderNote','cashierDirect','checkoutPayNow','checkoutPayLater','orderBusinessDay'])if($(id))$(id).disabled=locked;
+ const selectedDay=$('orderBusinessDay')?.value||state.businessDay;const backdated=!!state.businessDay&&selectedDay!==state.businessDay;$('checkoutPayLater').disabled=locked||backdated;
  const noScan=locked||mutating||state.draftLoading||state.draftSummary?.holds?.some(h=>h.state==='pending');
  $('draftRedeemCheck').disabled=!!noScan;$('draftRedeemScan').disabled=locked||mutating;$('draftRedeemToken').disabled=locked||mutating;
  for(const b of $('draftRewardRows').querySelectorAll('button'))b.disabled=locked||mutating;
