@@ -3,14 +3,14 @@ import {freeflowText,sessionDate,sessionHours,freeflowHistory} from './freeflow-
 import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20261114-cart-append-v19';
 import {guestStorageKey,readGuestCredential,ensureGuestCredential,prepareGuestRestore,finishGuestRestore,prepareGuestImport,hasPendingGuestImport,clearGuestDevice} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {ffError,freezeFreeflowRequest,freezeFreeflowBatch} from './freeflow-core.mjs?v=20261127-stock-reasons-v46';
-import {createFreeflowFeedback} from './freeflow-feedback.mjs?v=20261207-feedback-v1';
+import {createFreeflowFeedback} from './freeflow-feedback.mjs?v=20261207-feedback-v2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onGuestMode=()=>{},closeSheet=()=>{},onNeedLogin=()=>{},getLocale=()=> 'zh',setLocale=null,onImportLogin=()=>{}}){
  let guestToken=null,guestGeneration=0,localLanguage=null,repaint=null,chooserPaint=null,lastRows=[],viewMode='order',orderNotice=false;
  const language=()=>String(localLanguage||getLocale()).startsWith('en')?'en':'zh';
  const t=(key,vars)=>freeflowText(language(),key,vars);
  const errorText=e=>ffError(e,language());
- const feedback=createFreeflowFeedback({db,getUser,getCredential:()=>guestToken||(typeof localStorage!=='undefined'?readGuestCredential(localStorage):null),getLocale:language});
+ const feedback=createFreeflowFeedback({db,getUser,getCredential:()=>guestToken||(typeof localStorage!=='undefined'?readGuestCredential(localStorage):null),getLocale:language,onSaved:()=>toast(language()==='en'?'Feedback saved. Thank you!':'评价已保存，感谢反馈！')});
  const visitor=name=>language()==='en'?String(name||'Guest').replace(/^访客\s*/,'Guest '):name||t('guest');
  const langButton=()=>`<button type="button" class="ff-language" data-ff-language aria-label="${esc(t('language'))}">${language()==='en'?'中文':'EN'}</button>`;
  function bindLanguage(root){root?.querySelectorAll('[data-ff-language]').forEach(b=>b.onclick=()=>{const next=language()==='en'?'zh':'en';if(setLocale)setLocale(next);else localLanguage=next;syncLanguage();});}

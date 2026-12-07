@@ -7,7 +7,7 @@ const labels=[
  {id:'其他',zh:'其他',en:'Other'}
 ];
 const dateText=v=>v?new Intl.DateTimeFormat('zh-MY',{timeZone:'Asia/Kuala_Lumpur',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(v)):'';
-export function createFreeflowFeedback({db,getUser,getCredential,getLocale=()=> 'zh'}){
+export function createFreeflowFeedback({db,getUser,getCredential,getLocale=()=> 'zh',onSaved=()=>{}}){
  let host=null,rows=[],selected='',busy=false,draftRating=0;
  const en=()=>String(getLocale()||'zh').startsWith('en');
  const txt=(zh,english)=>en()?english:zh;
@@ -77,7 +77,7 @@ export function createFreeflowFeedback({db,getUser,getCredential,getLocale=()=> 
      busy=true;save.disabled=true;
      try{
       await request('submit',{member_id:current.member_id,rating,tags,comment:comment.value.trim(),phone:enteredPhone,contact_consent:allowedContact});
-      rows=await request('list');selected=current.member_id;draftRating=Number(rows.find(x=>x.member_id===selected)?.review?.rating||rating);render(txt('评价已保存。','Your review has been saved.'));
+      close();onSaved();
      }catch(err){
       status.textContent=err.message.includes('review_locked')?txt('修改期限已过，评价已锁定。','The edit period has ended; this review is locked.'):err.message.includes('review_expired')?txt('评价期限已过，无法提交。','The review period has ended.'):txt('提交失败，请稍后重试。','Could not save. Please try again.');
      }finally{busy=false;}
