@@ -723,7 +723,7 @@ function receiptInner(r){
  const discount=Number(r.discount_total_rm||0);
  const status=refunded?label('已退款取消 ·','REFUND RECORD'):['cancelled','rejected'].includes(r.status)?label('已取消 · 非付款凭证','CANCELLED · NOT A RECEIPT'):paid?'✓ '+label('已收款 ·','PAYMENT RECEIPT'):label('尚未结账 ·','UNPAID BILL');
  const paymentName=(r.payment_method||'foodcourt').toUpperCase();
- const cashDetails=r.cash_tendered_rm!==null&&r.cash_tendered_rm!==undefined?'<small>CASH TENDERED · '+money(r.cash_tendered_rm)+'<br>CHANGE · '+money(r.cash_change_rm||0)+'</small>':'';
+ const cashDetails=r.cash_tendered_rm!==null&&r.cash_tendered_rm!==undefined?field('cash_tender','<div class="receipt-row cash-settlement-record" style="display:flex;justify-content:space-between;gap:8px;white-space:nowrap"><b>PAID '+money(r.cash_tendered_rm)+'</b><b>CHANGE '+money(r.cash_change_rm||0)+'</b></div>'):'';
  const history=(r.payment_entries||[]).length>1?'<details class="receipt-payments" open><summary>'+label('收款与退款记录','PAYMENT HISTORY')+'</summary>'+(r.payment_entries||[]).map(e=>'<div class="receipt-row"><span>'+esc(({cash:label('现金','CASH'),foodcourt:label('食阁','FOODCOURT'),duitnow:'DuitNow',card:label('刷卡','CARD'),bank_transfer:label('转账','TRANSFER'),other:label('其他','OTHER')})[e.method]||e.method)+' · '+(Number(e.amount_rm)<0?label('退款','REFUND'):e.kind==='adjustment'?label('补收','ADJUSTMENT'):label('收款','PAYMENT'))+(e.business_day?'<small>ACCOUNTING DATE: '+esc(e.business_day)+'</small>':'')+(e.amendment_note?'<small>'+esc(e.amendment_note)+(e.note?' · '+esc(e.note):'')+'</small>':'')+'</span><b>'+(Number(e.amount_rm)<0?'−':'')+money(Math.abs(e.amount_rm))+'</b></div>').join('')+'</details>':'';
  return '<div class="receipt-paper" id="receiptPaper" style="--receipt-width:'+width+'mm">'+
  (business?field('business_name','<div class="receipt-logo">'+business+'</div>'):'')+(subtitle?field('subtitle','<div class="receipt-subhead">'+subtitle+'</div>'):'')+
@@ -734,7 +734,7 @@ function receiptInner(r){
  field('created_at','<div class="receipt-facts"><p>'+label('开单','Created')+' · '+esc(friendlyDate(r.created_at))+'</p></div>')+
  field('staff','<div class="receipt-facts"><p>'+label('员工','By')+' · '+esc(r.created_by||'—')+'</p></div>')+
  (paid?field('paid_at','<div class="receipt-facts"><p>'+label('付款','Paid')+' · '+esc(friendlyDate(r.paid_at))+'</p></div>'):'')+
- (paid?field('payment_method','<div class="receipt-facts"><p>'+label('方式','Payment')+' · '+esc(paymentName)+cashDetails+'</p></div>'):'')+
+ (paid?field('payment_method','<div class="receipt-facts"><p>'+label('方式','Payment')+' · '+esc(paymentName)+'</p></div>')+cashDetails:'')+
  (r.notes?field('notes','<div class="receipt-facts"><p>'+label('备注','Note')+' · '+esc(r.notes)+'</p></div>'):'')+
  field('items','<div class="receipt-items-head"><span>'+label('商品 /','ITEM')+'</span><span>'+label('金额 /','AMOUNT')+'</span></div>'+items)+
  field('subtotal','<div class="receipt-subtotal"><span>'+label('商品原价','SUBTOTAL')+'</span><b>'+money(r.gross_total_rm)+'</b></div>')+
@@ -1105,6 +1105,12 @@ async function refreshOrderCart(){if(!state.selectedOrderCart)return;
  if(memberBindingEligible){const isBound=!!memberBinding?.member_binding;memberScan?.classList.toggle('hidden',isBound);memberScan?.setAttribute('data-play-member-scan',id);memberBindingStatus.textContent=isBound?'本单已绑定会员，结账后按实付金额处理积分。':'可在收款前扫描顾客会员码绑定本单。';}
  const cashTender=renderCashTender(q,row);$('cartCheckoutBtn').disabled=!q.can_pay||proofPending||backdatePending||(cashTender&&!cashTender.ready);$('cartCheckoutBtn').textContent=backdatePending?'等待 Owner 批准营业日':proofPending?'DuitNow 已提交，等待 Cashier 确认':ambassador?'确认 Freeflow 收款':q.store_box_only?'收款并生成领取码':isStaff()&&$('cartCheckoutPayment').value==='duitnow'?'上传截图并提交 Cashier 确认':'确认收款并正式核销奖励';
  $('orderCartStatus').textContent=proofPending?'DuitNow 交易记录已提交，等待 Cashier 确认；如资料不符，Cashier 会拒绝并恢复为未付款。':$('orderCartStatus').textContent;
+ if(bill.payment_status==='paid'&&['cash','AB_Cash'].includes(bill.payment_method)){
+  const cash=unpack(await db.rpc('yt_pos_cash_tender_get',{p_order:id}));
+  if(cash?.cash_tendered_rm!==null&&cash?.cash_tendered_rm!==undefined){
+   $('orderCartStatus').innerHTML+='<div class="cash-settlement-record" style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid currentColor;white-space:nowrap"><b>PAID '+money(cash.cash_tendered_rm)+'</b><b>CHANGE '+money(cash.cash_change_rm||0)+'</b></div>';
+  }
+ }
  await refreshDuitNowQr();
 }
 function renderDuitNowQr(){
