@@ -13,7 +13,7 @@ create function private.yt_pos_payment_cash_details() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare tendered numeric(12,2); change_value numeric(12,2);
 begin
- if new.method<>'cash' or new.kind<>'sale' then return new;end if;
+ if new.method not in ('cash','AB_Cash') or new.kind<>'sale' then return new;end if;
  tendered:=nullif(current_setting('app.yt_cash_tendered_rm',true),'')::numeric;
  change_value:=nullif(current_setting('app.yt_cash_change_rm',true),'')::numeric;
  if tendered is null or change_value is null then
@@ -86,23 +86,22 @@ $$;
 revoke all on function private.yt_pos_cash_checkout(uuid,numeric,jsonb),public.yt_pos_cash_checkout(uuid,numeric,jsonb) from public,anon;
 grant execute on function private.yt_pos_cash_checkout(uuid,numeric,jsonb),public.yt_pos_cash_checkout(uuid,numeric,jsonb) to authenticated;
 
--- The receipt RPC retains the existing bill fields and adds the cash details.
-create function private.yt_pos_bill_v9(p_order uuid) returns jsonb
+-- Keep the existing bill RPC stable; fetch the optional cash-only fields separately.
+create function private.yt_pos_cash_tender_get(p_order uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
-declare bill jsonb;tendered numeric(12,2);change_value numeric(12,2);
+declare tendered numeric(12,2);change_value numeric(12,2);
 begin
  if not private.yt_pos_work_staff() then raise exception 'staff_only';end if;
- bill:=private.yt_pos_bill_v8(p_order);
  select e.cash_tendered_rm,e.cash_change_rm into tendered,change_value
  from public.yt_pos_payment_entries e
- where e.order_id=p_order and e.method='cash' and e.kind='sale'
+ where e.order_id=p_order and e.method in ('cash','AB_Cash') and e.kind='sale'
   and e.cash_tendered_rm is not null
  order by e.id desc limit 1;
- return bill||jsonb_build_object('cash_tendered_rm',tendered,'cash_change_rm',change_value);
+ return jsonb_build_object('cash_tendered_rm',tendered,'cash_change_rm',change_value);
 end;$$;
-create function public.yt_pos_bill_v9(p_order uuid) returns jsonb
+create function public.yt_pos_cash_tender_get(p_order uuid) returns jsonb
 language sql security invoker set search_path='' as $$
- select private.yt_pos_bill_v9(p_order)
+ select private.yt_pos_cash_tender_get(p_order)
 $$;
-revoke all on function private.yt_pos_bill_v9(uuid),public.yt_pos_bill_v9(uuid) from public,anon;
-grant execute on function private.yt_pos_bill_v9(uuid),public.yt_pos_bill_v9(uuid) to authenticated;
+revoke all on function private.yt_pos_cash_tender_get(uuid),public.yt_pos_cash_tender_get(uuid) from public,anon;
+grant execute on function private.yt_pos_cash_tender_get(uuid),public.yt_pos_cash_tender_get(uuid) to authenticated;

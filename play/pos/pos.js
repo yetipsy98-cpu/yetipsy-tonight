@@ -748,7 +748,8 @@ function receiptInner(r){
  field('footer','<p class="receipt-bottom">'+footer+(footer?'<br>':'')+label('店内账单记录 · 非税务发票','Store bill · Not a tax invoice')+'</p></div>');
 }
 async function viewReceipt(orderId){
- const data=unpack(await db.rpc('yt_pos_bill_v9',{p_order:orderId}));
+ const data=unpack(await db.rpc('yt_pos_bill_v8',{p_order:orderId}));
+ if(data.payment_status==='paid'&&['cash','AB_Cash'].includes(data.payment_method))Object.assign(data,unpack(await db.rpc('yt_pos_cash_tender_get',{p_order:orderId}))||{});
  $('receiptContent').innerHTML=receiptInner(data);
  applyReceiptLayout($('receiptContent').querySelector('.receipt-paper'),data.receipt_settings?.layout,data.payment_status==='paid'?'paid':'unpaid',data.receipt_settings||{},{compact:true});
  $('receiptTitle').textContent='#'+(data.order_no||'ORDER')+' · '+(data.payment_status==='refunded'?'退款记录':data.payment_status==='paid'?'Receipt':'未付款账单');
