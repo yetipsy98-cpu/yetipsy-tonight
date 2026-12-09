@@ -1095,6 +1095,7 @@ async function refreshOrderCart(){if(!state.selectedOrderCart)return;
  $('orderCartPayable').textContent=money(q.payable_rm);
  $('orderCartStatus').textContent=backdatePending?'此单营业日回填尚待 Owner 批准，批准前不能收款。':ambassador?'POS 原价销售 · 收款后计入 Daily Sales 并结算佣金':q.unresolved_count?'请先处理奖励。':q.minimum_met===false?'需保留至少一杯付费饮品。':q.status==='pending'?'等待 Cashier 接单。':q.payment_status==='paid'&&q.status==='confirmed'?'已收款，订单仍在吧台 KDS 等待出品。':q.payment_status==='paid'?'已结账。':q.status==='confirmed'&&q.store_box_only?'可直接结账；完成后立即生成顾客领取码。':q.status==='confirmed'?'可先收款；订单仍会保留在吧台 KDS。':'可结账。';
  $('orderCartStatus').classList.toggle('warn',backdatePending||q.unresolved_count>0||q.minimum_met===false);
+ $('orderCartStatus').classList.toggle('paid',q.payment_status==='paid'&&!backdatePending);
  $('cartRedeemForm').classList.add('hidden');
  if(ambassador){cashierPackageQuote=null;cashierPackageOrder=null;$('cashierPackagePrep').classList.add('hidden');}else await loadCashierPackagePrep(id,q);
  $('cartCheckoutControls').classList.toggle('hidden',!(isCashier()||isOwner()||isStaff())||q.payment_status==='paid');
