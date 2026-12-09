@@ -1404,4 +1404,5 @@ eipt();}});
 async function boot(){bind();playUpgrade.bindOrderClicks();window.YT_WORK_READY=true;if(!usable||!db){resetLogin();showNotice(!usable?'请检查 /play/config.js，POS 尚未连上 Supabase':'Supabase 客户端未加载，请刷新页面',true,true);return;}
  const {data,error}=await db.auth.getSession();if(!error&&data?.session){try{await launch();return;}catch(e){showNotice('请重新登录工作账号：'+errorText(e),true);}}
  resetLogin();}
-boot().catch(e=>{window.YT_WORK_READY='failed';resetLogin();showNotice(errorText(e),true,true);}
+boot().catch(e=>{window.YT_WORK_READY='failed';resetLogin();showNotice(errorText(e),true,true);});
+
