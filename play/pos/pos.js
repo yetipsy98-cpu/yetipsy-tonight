@@ -1065,7 +1065,7 @@ function paintCashTender(){
  const due=state.cashTenderDueCents,panel=$('cashTenderPanel');if(!panel||due===null)return null;
  const received=cashReceivedCents(),difference=received-due;
  $('cashTenderDue').textContent=money(due/100);$('cashTenderDisplay').value='RM'+Number(state.cashTenderText||0).toFixed(2);
- $('cashTenderResultLabel').textContent=difference>0?'找回':difference<0?'还差':'找零';$('cashTenderResult').textContent=money(Math.abs(difference));
+ $('cashTenderResultLabel').textContent=difference>0?'找回':difference<0?'还差':'找零';$('cashTenderResult').textContent=money(Math.abs(difference)/100);
  $('cashTenderResult').classList.toggle('is-short',difference<0);$('cashTenderResult').classList.toggle('is-change',difference>0);
  $('cashTenderHelp').textContent=difference<0?'金额不足，补足应付金额后才能完成收款。':difference===0?'金额刚好；确认后按应付金额登记营业额。':'确认找回金额后再完成收款；营业额仍按应付金额登记。';
  const values=[{cents:due,label:'刚好'}];for(const step of [1000,2000,5000,10000]){const cents=Math.ceil(due/step)*step;if(cents>due&&!values.some(x=>x.cents===cents))values.push({cents,label:money(cents/100)});} $('cashTenderQuick').innerHTML=values.map((x,i)=>`<button type="button" data-cash-quick="${x.cents}">${i===0?`${x.label} · ${money(x.cents/100)}`:x.label}</button>`).join('');
@@ -1404,5 +1404,4 @@ eipt();}});
 async function boot(){bind();playUpgrade.bindOrderClicks();window.YT_WORK_READY=true;if(!usable||!db){resetLogin();showNotice(!usable?'请检查 /play/config.js，POS 尚未连上 Supabase':'Supabase 客户端未加载，请刷新页面',true,true);return;}
  const {data,error}=await db.auth.getSession();if(!error&&data?.session){try{await launch();return;}catch(e){showNotice('请重新登录工作账号：'+errorText(e),true);}}
  resetLogin();}
-boot().catch(e=>{window.YT_WORK_READY='failed';resetLogin();showNotice(errorText(e),true,true);});
-
+boot().catch(e=>{window.YT_WORK_READY='failed';resetLogin();showNotice(errorText(e),true,true);}
