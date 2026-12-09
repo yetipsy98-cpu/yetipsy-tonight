@@ -76,6 +76,7 @@ const msgMap={kds_claim_required:'已开启多人接单，请在吧台 KDS 接�
   gamepass_mode_disabled:'Owner 已关闭 GamePass 发码',lucky_minimum_spend:'这张订单未达到 Lucky Box 最低有效消费',lucky_daily_budget_reached:'今日 Lucky Box 奖励预算已满，已发出的 QR 不受影响',gamepass_order_mode_mismatch:'这张订单已经绑定另一种游戏模式，不能更换玩法',lucky_box_already_opened:'顾客已打开礼物箱，无法重新生成这个 QR',lucky_requires_paid_pos:'Lucky Box 仅限有效 POS 付费订单',
   store_box_claim_already_active:'这个存酒箱已有领取码，请显示或先取消原码',store_box_already_claimed:'顾客已经领取这个存酒箱',store_box_product_not_configured:'Owner 尚未设置这个商品的存酒规则',store_box_after_payment_only:'订单完成出品并付款后才能生成存酒箱',store_box_request_already_active:'这个存酒箱已有叫酒请求',store_box_quantity_unavailable:'叫酒数量超过可用数量或单次上限',store_box_not_available:'这个存酒箱目前不能叫酒',cashier_or_owner_only:'只有 Cashier 或 Owner 可以暂停或恢复存酒箱'};
 Object.assign(msgMap,{only_one_code_per_order:'每张订单只能使用一个兑换码，请先移除当前兑换码。',manual_adjustment_cannot_combine_code:'已使用兑换码的订单不能再申请 FOC 或 Discount。',foc_item_required:'请选择要申请 FOC 的饮品。',discount_invalid:'请输入有效的折扣金额或百分比。',adjustment_zero_total:'FOC / Discount 不能把订单金额减到 RM0.00。',adjustment_request_pending:'这张购物车已有待审批申请，请先查看申请记录。',adjustment_price_changed:'商品价格已变化，请重新开单并提交申请。',adjustment_request_not_found:'找不到这项申请，请刷新 Owner 审批列表。',invalid_adjustment_request:'申请资料不正确，请检查后重试。',rejection_note_required:'拒绝申请时请填写原因。'});
+msgMap.cash_tender_insufficient='现金给付金额不足，请重新输入。';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'RM'+Number(v||0).toFixed(2);
 const stamp=v=>v?new Intl.DateTimeFormat('zh-MY',{timeZone:'Asia/Kuala_Lumpur',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(v)):'—';
@@ -722,6 +723,7 @@ function receiptInner(r){
  const discount=Number(r.discount_total_rm||0);
  const status=refunded?label('已退款取消 ·','REFUND RECORD'):['cancelled','rejected'].includes(r.status)?label('已取消 · 非付款凭证','CANCELLED · NOT A RECEIPT'):paid?'✓ '+label('已收款 ·','PAYMENT RECEIPT'):label('尚未结账 ·','UNPAID BILL');
  const paymentName=(r.payment_method||'foodcourt').toUpperCase();
+ const cashDetails=r.cash_tendered_rm!==null&&r.cash_tendered_rm!==undefined?'<small>CASH TENDERED · '+money(r.cash_tendered_rm)+'<br>CHANGE · '+money(r.cash_change_rm||0)+'</small>':'';
  const history=(r.payment_entries||[]).length>1?'<details class="receipt-payments" open><summary>'+label('收款与退款记录','PAYMENT HISTORY')+'</summary>'+(r.payment_entries||[]).map(e=>'<div class="receipt-row"><span>'+esc(({cash:label('现金','CASH'),foodcourt:label('食阁','FOODCOURT'),duitnow:'DuitNow',card:label('刷卡','CARD'),bank_transfer:label('转账','TRANSFER'),other:label('其他','OTHER')})[e.method]||e.method)+' · '+(Number(e.amount_rm)<0?label('退款','REFUND'):e.kind==='adjustment'?label('补收','ADJUSTMENT'):label('收款','PAYMENT'))+(e.business_day?'<small>ACCOUNTING DATE: '+esc(e.business_day)+'</small>':'')+(e.amendment_note?'<small>'+esc(e.amendment_note)+(e.note?' · '+esc(e.note):'')+'</small>':'')+'</span><b>'+(Number(e.amount_rm)<0?'−':'')+money(Math.abs(e.amount_rm))+'</b></div>').join('')+'</details>':'';
  return '<div class="receipt-paper" id="receiptPaper" style="--receipt-width:'+width+'mm">'+
  (business?field('business_name','<div class="receipt-logo">'+business+'</div>'):'')+(subtitle?field('subtitle','<div class="receipt-subhead">'+subtitle+'</div>'):'')+
@@ -732,7 +734,7 @@ function receiptInner(r){
  field('created_at','<div class="receipt-facts"><p>'+label('开单','Created')+' · '+esc(friendlyDate(r.created_at))+'</p></div>')+
  field('staff','<div class="receipt-facts"><p>'+label('员工','By')+' · '+esc(r.created_by||'—')+'</p></div>')+
  (paid?field('paid_at','<div class="receipt-facts"><p>'+label('付款','Paid')+' · '+esc(friendlyDate(r.paid_at))+'</p></div>'):'')+
- (paid?field('payment_method','<div class="receipt-facts"><p>'+label('方式','Payment')+' · '+esc(paymentName)+'</p></div>'):'')+
+ (paid?field('payment_method','<div class="receipt-facts"><p>'+label('方式','Payment')+' · '+esc(paymentName)+cashDetails+'</p></div>'):'')+
  (r.notes?field('notes','<div class="receipt-facts"><p>'+label('备注','Note')+' · '+esc(r.notes)+'</p></div>'):'')+
  field('items','<div class="receipt-items-head"><span>'+label('商品 /','ITEM')+'</span><span>'+label('金额 /','AMOUNT')+'</span></div>'+items)+
  field('subtotal','<div class="receipt-subtotal"><span>'+label('商品原价','SUBTOTAL')+'</span><b>'+money(r.gross_total_rm)+'</b></div>')+
@@ -746,7 +748,7 @@ function receiptInner(r){
  field('footer','<p class="receipt-bottom">'+footer+(footer?'<br>':'')+label('店内账单记录 · 非税务发票','Store bill · Not a tax invoice')+'</p></div>');
 }
 async function viewReceipt(orderId){
- const data=unpack(await db.rpc('yt_pos_bill_v8',{p_order:orderId}));
+ const data=unpack(await db.rpc('yt_pos_bill_v9',{p_order:orderId}));
  $('receiptContent').innerHTML=receiptInner(data);
  applyReceiptLayout($('receiptContent').querySelector('.receipt-paper'),data.receipt_settings?.layout,data.payment_status==='paid'?'paid':'unpaid',data.receipt_settings||{},{compact:true});
  $('receiptTitle').textContent='#'+(data.order_no||'ORDER')+' · '+(data.payment_status==='refunded'?'退款记录':data.payment_status==='paid'?'Receipt':'未付款账单');
@@ -1249,7 +1251,8 @@ async function checkoutOrderCart(){const btn=$('cartCheckoutBtn');await busy(btn
  }
  if(!window.confirm(`确认已实际收到 ${money(q.payable_rm)}？${cashTender?`\n顾客给：${money(cashTender.receivedCents/100)}\n找回：${money(cashTender.changeCents/100)}\n营业额仍按应付金额登记。`:''}\n收款方式：${method.toUpperCase()}${method==='duitnow'?'\n请先确认 DuitNow 款项已到账。':''}${ambassador?'\nFreeflow Male / Female 将按 POS 销售入账，并计入 Ambassador 佣金。':row?.backdate_approval_status==='awaiting_payment'?'\n付款记录后会提交回填审批；Owner 批准后才正式入账并核销奖励。':'\n本单优惠：−'+money(q.reserved_discount_rm)+'\n确认后才正式核销所有预留奖励，此动作不能随意撤销。'}`))return;
  const prepEnabled=!ambassador&&cashierPackageOrder===state.selectedOrderCart&&!!cashierPackageQuote?.items?.length;
- const result=unpack(await db.rpc(prepEnabled?'yt_pos_checkout_with_prep':'yt_pos_action',
+ const result=unpack(await db.rpc(method==='cash'&&cashTender?'yt_pos_cash_checkout':prepEnabled?'yt_pos_checkout_with_prep':'yt_pos_action',
+  method==='cash'&&cashTender?{p_order:state.selectedOrderCart,p_cash_tendered_rm:cashTender.receivedCents/100,p_preps:prepEnabled?cashierPackageSelections():[]}:
   prepEnabled?{p_order:state.selectedOrderCart,p_method:method,p_preps:cashierPackageSelections()}:
   {p_order:state.selectedOrderCart,p_action:'paid',p_method:method,p_reason:null}));
  if(result.backdate_approval_pending){await refreshOrders(false);await escapeOrderCart();showNotice(`${result.order_no||'临时单'} 已暂收并提交 Owner 回填审批；批准后会生成正式单号。`);return;}
