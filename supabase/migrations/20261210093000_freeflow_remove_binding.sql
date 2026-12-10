@@ -138,7 +138,7 @@ begin
   result:=jsonb_set(result,'{sessions}',sessions,true);
  end if;
  return result;
-end $function$
+end $function$;
 
 create or replace function private.yt_freeflow_binding_status(p_session uuid,p_token uuid default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
