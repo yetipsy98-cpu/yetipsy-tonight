@@ -130,3 +130,5 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 @media(max-width:480px){.ff-review-filters{align-items:stretch;gap:8px;padding:10px}.ff-review-filters label{min-width:0;flex:1}.ff-review-filters>[data-review-count]{align-self:end;padding:0 0 11px}}
 
 .ff-settings-import{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;margin:0 0 14px;padding:12px;border:1px solid #c4aa6633;border-radius:12px;background:#0d1b1488}.ff-settings-import label{font-size:13px;color:#c5d1b8}.ff-settings-import button{min-height:46px;white-space:nowrap}.ff-settings-import p{grid-column:1/-1;margin:0;color:#94aa8b;font-size:12px;line-height:1.5}@media(max-width:420px){.ff-settings-import{grid-template-columns:1fr}}
+
+.ff-tile-business-day{margin:0 16px 14px;color:#a9b9a4;font-size:12px;line-height:1.4}
