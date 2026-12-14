@@ -1,0 +1,1 @@
+window.YETIPSY_PLAY_CONFIG=Object.freeze({url:'https://rpwibjekgztyfaxbntzp.supabase.co',publishableKey:'sb_publishable_AUx81S7K_wBqqdPdEfTUWw_EhaB2sfb',edgeKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJwd2liamVrZ3p0eWZheGJudHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMzMwMzgsImV4cCI6MjExMjgwOTAzOH0.OMGXFd7DEQSaAOIWlaDRTxalHvIjOUPh730ZPx90Gcw'});

@@ -1,1 +1,87 @@
-/* retired */
+.labBadge{display:block;text-align:center;background:#ffd993;color:#342209;font:700 11px/22px system-ui;letter-spacing:.09em}
+#bootstrap{color:#f5d69d;font-size:13px;line-height:1.7}#bootstrap summary{cursor:pointer;padding:6px 0}
+#dashboard .product,#dashboard .primary,.ff-manager button{touch-action:manipulation}
+#dashboard #catalog .product.is-selected{outline:2px solid #efc784;outline-offset:-2px;background:#274238}
+#recentV2:not(:empty){display:flex;align-items:center;gap:6px;overflow:auto;white-space:nowrap;color:#c4cfc7;font-size:12px;padding:5px 2px}
+#recentV2 button{flex:none;border:1px solid #d6c19850;background:#292e25;color:#f7dfaf;padding:8px 12px;border-radius:9px;font-size:13px;min-height:39px}
+.ff-manager .ff-group-tile[data-missing]:not([data-missing="0"]){border-left:4px solid #f3bc65}
+.ff-manager .ff-group-tile:not([data-missing="0"]) .ff-tile-open{color:#ffd38a;font-size:13px}
+.ff-manager .ff-group-tile[data-ended=true]:not([open]){opacity:.73}
+.ff-manager .ff-work-toolbar #ffNewGroup{order:-1;min-height:46px}
+.ff-manager .ff-work-filters button{min-height:41px;font-size:13px}
+.ff-manager .ff-group-body .ff-group-quick button{min-height:50px}
+.ff-manager .ff-group-grid .ff-tile-table{font-weight:800;letter-spacing:-.03em}
+.ff-manager .ff-group-panel-head{position:sticky;top:0;background:#14221c;z-index:4}
+#focusKds[aria-pressed=true]{background:#f1cb8b;color:#18241e}
+body.focusedKds:has(#tab-orders:not(.hidden)) :is(.intro,#nav,#orderTabs,.site-head){display:none!important}
+body.focusedKds:has(#tab-orders:not(.hidden)) .root{max-width:none;padding:8px}
+body.focusedKds #tab-orders .kds-hub>.block-head{position:sticky;top:0;z-index:8;background:#13221d;padding:10px}
+body.focusedKds #kdsBoard button{min-height:46px}
+#homePage:not(.hide):not(.hidden):not([hidden]):has(#homeFreeflow.ready:not([hidden])){display:flex;flex-direction:column}
+#homePage #homeFreeflow.ready:not([hidden]){order:-2;background:linear-gradient(112deg,#fbe8bd,#edc784);color:#172e25;border-radius:17px;padding:17px;margin:8px 0 12px;box-shadow:0 6px 24px #0002}
+#homePage #homeFreeflow.ready :is(small,strong){color:#172e25;line-height:1.45}
+#homePage #homeFreeflow.ready strong{font-size:19px}
+#homePage:has(.ready) .home-greeting{display:none}
+#homePage .home-shortcuts button{min-height:62px}
+#freeflowCustomer .ff-menu-item{min-height:76px;height:auto;white-space:normal;overflow-wrap:anywhere}
+#freeflowCustomer .ff-menu-item.selected{outline:2px solid #ecc787;outline-offset:-2px}
+#freeflowCustomer #ffConfirm{min-height:49px;font-weight:800}
+#freeflowCustomer #ffDrinkSearch{font-size:16px}
+@media(max-width:560px){.ff-manager .ff-work-filters button{padding:7px 9px;gap:5px}.ff-manager .ff-work-filters{gap:4px}.ff-manager .ff-group-summary{padding:13px 10px}.ff-manager .ff-tile-menu{font-size:13px}.ff-manager .ff-tile-footer{flex-wrap:wrap}}
+body .bottom-sheet:has(#freeflowCustomer){background:#10281f;max-height:98dvh;padding:8px 13px 0}
+body .bottom-sheet:has(#freeflowCustomer) .sheet-head{padding:0;margin:0 0 4px}
+body .bottom-sheet:has(#freeflowCustomer) .sheet-head h2{font-size:18px;margin:0}
+body .bottom-sheet:has(#freeflowCustomer) .sheet-head .overline,body .bottom-sheet:has(#freeflowCustomer) .sheet-handle{display:none}
+#freeflowCustomer .ff-shop-content{padding:0 0 10px}
+#freeflowCustomer .ff-shop-tools{padding:0;margin:0 0 6px;min-height:30px}
+#freeflowCustomer .ff-shop-summary-compact{margin:0 0 5px;padding:8px 12px;background:#1b3b31;border-radius:13px}
+#freeflowCustomer .ff-shop-heading h3{font-size:18px;margin:0}
+#freeflowCustomer .ff-session-inline{margin:2px 0 0;font-size:12px}
+#freeflowCustomer .ff-shop-tabs{margin:5px 0;padding:3px;background:#0a1d17}
+#freeflowCustomer .ff-shop-tabs button{min-height:36px;padding:6px;font-size:13px}
+#freeflowCustomer .ff-shop-tabs .active{background:#f2d39a;color:#18342b}
+#freeflowCustomer .ff-group-capacity{margin:6px 0;padding:7px 11px;gap:5px;background:#18372c}
+#freeflowCustomer .ff-group-capacity strong{font-size:15px}
+#freeflowCustomer .ff-group-capacity label{padding:5px 9px}
+#freeflowCustomer .ff-proxy-help{padding:3px 0 0;margin:0}
+#freeflowCustomer .ff-proxy-help summary{padding:3px 0;font-size:12px}
+#freeflowCustomer .ff-menu-search{margin:6px 0 9px}
+#freeflowCustomer .ff-menu-search input{height:38px;min-height:38px;padding-block:6px}
+#freeflowCustomer .ff-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 0 18px}
+#freeflowCustomer .ff-menu-item{position:relative;min-height:98px;height:auto;padding:12px 11px 34px;justify-content:flex-start;align-items:flex-start;background:#1e4034;border:1px solid #385d4c;border-radius:14px;text-align:left}
+#freeflowCustomer .ff-menu-item[hidden]{display:none!important}
+#freeflowCustomer .ff-menu-art{display:none}
+#freeflowCustomer .ff-menu-name{margin:0;padding:0;text-align:left;width:100%;font-size:16px;line-height:1.35;font-weight:700;color:#fff8ed;overflow-wrap:anywhere}
+#freeflowCustomer .ff-menu-name small{display:block;font-size:12px;font-weight:400;color:#c3d6c8;margin-top:3px}
+#freeflowCustomer .ff-menu-select{right:10px;bottom:8px;background:#edd097;color:#17342b}
+#freeflowCustomer .ff-menu-item.selected{border-color:#f6d78e;background:#514427}
+#freeflowCustomer .is-sold-out{order:5}
+#freeflowCustomer .is-sold-out .ff-menu-select{color:white;background:#743f2f}
+#freeflowCustomer .ff-cart-dock{background:#102820;padding:9px 0 max(10px,env(safe-area-inset-bottom))}
+#freeflowCustomer .ff-cart-dock button{min-height:42px;padding:8px 13px}
+#dashboard>.intro,.ff-workspace .ff-work-subtitle,.ff-workspace .ff-card-head .kicker,.ff-workspace #ffError:empty{display:none}
+body[data-entry] .site-head{height:auto;padding-block:10px}
+body[data-entry] .root{padding-top:10px}
+#dashboard #nav{margin:0 0 10px;padding:4px 0}
+.ff-workspace>.ff-shell{padding:14px}
+.ff-workspace .ff-card-head{margin-bottom:8px}
+.ff-workspace .ff-card-head h2{font-size:21px;margin:0}
+.ff-workspace .ff-overview>div{padding:9px 12px}
+.ff-workspace .ff-overview b{font-size:21px}
+.ff-workspace .ff-work-toolbar,.ff-workspace .ff-work-filters,.ff-workspace .ff-drink-overview{margin:8px 0;gap:7px}
+.ff-workspace .ff-group-grid{margin-top:6px}
+.ff-workspace .ff-group-tile .ff-tile-menu{margin:5px 0}
+#freeflowCustomer .ff-cart-dock:not(:has(#ffCartOpen:enabled)){display:none}
+#freeflowCustomer .ff-menu-item{min-height:82px;padding:10px 10px 28px}
+#freeflowCustomer .ff-menu-select{height:23px;width:23px;bottom:5px}
+#freeflowCustomer .ff-menu-name{font-size:15px}
+#freeflowCustomer .ff-shop-tools>.ff-shop-overline{display:none}
+#freeflowCustomer .ff-shop-tools{justify-content:flex-end}
+#freeflowCustomer .ff-group-capacity [hidden]{display:none!important}
+@media(max-height:700px){#freeflowCustomer .ff-group-capacity{padding:4px 9px}#freeflowCustomer .ff-shop-summary-compact{padding:6px 9px}#freeflowCustomer .ff-shop-tools{min-height:26px;margin-bottom:2px}}
+#dashboard #recentV2.fastPackages{display:grid;grid-template-columns:1fr;white-space:normal;gap:10px}
+#recentV2.fastPackages>div{display:grid;grid-template-columns:repeat(4,1fr);background:#1c3029;border:1px solid #395045;padding:12px;gap:6px;border-radius:14px}
+#recentV2.fastPackages strong{grid-column:1/-1;font-size:16px;color:#fff2d6;margin-bottom:5px}
+#dashboard #recentV2.fastPackages button{font-size:14px;min-height:44px;padding:7px 3px;background:#2a4237}
+#dashboard #recentV2.fastPackages button:active{background:#efd09b;color:#19352a}
+#dashboard #catalog:empty{display:none}
