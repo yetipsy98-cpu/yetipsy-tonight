@@ -18,7 +18,7 @@
  }
  const root=document.getElementById('sheetBody')
  if(root){new MutationObserver(arrange).observe(root,{childList:true,subtree:true});arrange()}
-})()
+})();
 (()=>{
  const id=k=>document.getElementById(k)
  if(id('v2profile')){
@@ -52,4 +52,4 @@
   }
  }
  new MutationObserver(refresh).observe(nav,{childList:true});refresh()
-})()
+})();
