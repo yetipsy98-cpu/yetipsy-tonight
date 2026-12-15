@@ -31,9 +31,17 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,noti
  }
  async function loadHistory(){if(!data?.can_manage||!history?.open)return;const day=history.querySelector('input').value||document.getElementById('kdsHistoryDate')?.value;const result=await rpc('history',day?{day}:{});if(!history?.isConnected)return;const names={'kds.claim':'接单','kds.release':'释放','kds.serve':'出品','kds.mode':'切换模式','kds.cancel':'取消'};history.querySelector('[data-kds-audit]').innerHTML=result.map(r=>`<p><b>${esc(r.username)} · ${names[r.action]}</b><small>${esc(new Date(r.created_at).toLocaleString('zh-MY',{timeZone:'Asia/Kuala_Lumpur'}))}</small><span>${r.action==='kds.mode'?(r.metadata.enabled?'开启':'关闭'):`${labels[r.metadata.kind]||''} · ${esc(r.metadata.context?.name||'')} · ${r.metadata.cups?.length||1} 杯 · ${esc(r.metadata.context?.table_label||'')} #${esc(r.metadata.context?.order_no||r.entity_id?.slice(-8)||'')}`}</span></p>`).join('')||'<p>暂无记录。</p>';}
  function restore(){try{pending=JSON.parse(v2Session.getItem(storageKey())||'null');}catch{pending=null;}}
- function paintHeader(){if(!host||!data)return;const hint=document.querySelector('.kds-independent-hint');if(hint)hint.textContent=!data.can_manage?'仅查看出品进度':data.enabled?'按杯接单 · 自己高亮 · 其他暗色':'单项或整单确认出品';document.getElementById('kdsBoard')?.classList.toggle('kds-multi-legacy-hidden',data.enabled);list.hidden=!data.enabled;
+ let mineOnly=false; function paintHeader(){if(!host||!data)return;const hint=document.querySelector('.kds-independent-hint');if(hint)hint.textContent=!data.can_manage?'仅查看出品进度':data.enabled?'按杯接单 · 自己高亮 · 其他暗色':'单项或整单确认出品';document.getElementById('kdsBoard')?.classList.toggle('kds-multi-legacy-hidden',data.enabled);list.hidden=!data.enabled;
   host.innerHTML=`<div class="kds-mode-title"><strong>多人接单</strong><span class="kds-mode-state ${data.enabled?'is-on':''}">${data.enabled?'开启':'关闭'}</span></div><div class="kds-mode-tools"><details class="kds-inline-help"><summary aria-label="模式说明">?</summary><p>${data.enabled?'先接单，再出品。自己的杯高亮，其他账号的杯显示为暗色。':'关闭时沿用原来的直接出品操作。开启后按用户名、按杯接单。'}</p></details>${data.can_manage?`<button type="button" data-kds-mode ${busy||pending?'disabled':''}>${data.enabled?'关闭':'开启'}</button>`:''}</div>${pending?'<p class="kds-operation-pending" role="status">上次操作尚待确认。<button type="button" data-kds-retry '+(busy?'disabled':'')+'>确认／重试</button></p>':''}`;
-  host.querySelector('[data-kds-mode]')?.addEventListener('click',()=>toggle());host.querySelector('[data-kds-retry]')?.addEventListener('click',()=>run(pending));
+  if(!data.enabled||!data.can_manage)mineOnly=false;
+ list.classList.toggle('mineOnly',mineOnly);
+ if(data.enabled&&data.can_manage){
+ 
+ const mine=document.createElement('button');mine.id='onlyMyCups';mine.type='button';mine.className='quiet';
+ const label=()=>{mine.textContent=mineOnly?'查看全部':'只看我接的';mine.setAttribute('aria-pressed',String(mineOnly))};
+ label();mine.onclick=()=>{mineOnly=!mineOnly;list.classList.toggle('mineOnly',mineOnly);label()};host.append(mine)
+ }
+ host.querySelector('[data-kds-mode]')?.addEventListener('click',()=>toggle());host.querySelector('[data-kds-retry]')?.addEventListener('click',()=>run(pending));
  }
  function quantityPicker(index,row){
   const n=row.cups.length;
@@ -64,7 +72,7 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,noti
  }
  function refresh(){return gate.request();}
  function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&isKdsVisible()&&!document.hidden)refresh().catch(()=>{});},5000);}
- function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
+ function clear(){mineOnly=false;generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
  const servedCount=(kind,id)=>data?.targets?.find(t=>t.kind===kind&&t.target===id)?.units?.filter(u=>u.state==='served').length||0;
  return {start,refresh,clear,servedCount};
 }

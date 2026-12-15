@@ -24,18 +24,18 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
    if(member){member.innerHTML=`<article class="card"><p class="kicker">INVITATION · FIRST PURCHASE</p><h2>邀请码有效消费</h2><p class="field-note">设置被邀请会员首笔消费门槛；留空表示不限。</p><label>首笔最低消费 RM<input id="playMinSpend" type="number" min="0" step="0.01" placeholder="留空不限"></label><button id="playInviteSave" type="button" class="quiet">保存邀请码设置</button></article><article class="card"><h2>待处理的会员奖励</h2><div id="playReferralPending"></div><h3>退款奖励待决定</h3><div id="playRefundPending"></div></article>`;}
    $('playSettingsSave')?.addEventListener('click',saveSettings);$('playRefreshSave')?.addEventListener('click',saveRefreshSchedule);$('playInviteSave')?.addEventListener('click',saveInviteSettings);$('playBellAddType')?.addEventListener('click',()=>editType());
    for(const id of ['playBellLat','playBellLng','playBellRadius'])$(id)?.addEventListener('change',syncMap);
-   loadSettings().catch(e=>notice(e.message,true));loadRefreshSchedule().catch(e=>notice(e.message,true));}
+   loadSettings(false).catch(e=>notice(e.message||'服务设置读取失败',true));loadRefreshSchedule().catch(e=>notice(e.message,true));}
  }
  async function loadRefreshSchedule(){if(!isOwner()||!$('playRefreshScheduleCard'))return;refreshSchedule=await rpc('yt_pos_refresh_schedule',{p_data:null});$('playRefreshEnabled').checked=refreshSchedule.enabled===true;$('playRefreshStart').value=refreshSchedule.start_time||'18:30';$('playRefreshEnd').value=refreshSchedule.end_time||'00:30';$('playRefreshInterval').value=String(refreshSchedule.interval_seconds||15);}
  async function saveRefreshSchedule(){try{const data={enabled:$('playRefreshEnabled').checked,start_time:$('playRefreshStart').value,end_time:$('playRefreshEnd').value,interval_seconds:Number($('playRefreshInterval').value)};if(!data.start_time||!data.end_time||data.start_time===data.end_time)throw Error('开始和结束时间必须不同');refreshSchedule=await rpc('yt_pos_refresh_schedule',{p_data:data});window.dispatchEvent(new CustomEvent('yt-pos-refresh-schedule-updated',{detail:refreshSchedule}));notice('自动刷新时段已保存');}catch(e){const message=e?.message==='invalid_refresh_schedule'?'时间格式无效，请检查开始、结束时间和刷新间隔。':e?.message==='owner_only'?'只有 Owner 可以修改此设置。':e.message;notice(message,true);}}
- async function loadSettings(){if(!isOwner()||!$('playBellSettingsRoot'))return;settings=await rpc('yt_play_bell_settings');
+ async function loadSettings(withMap=true){if(!isOwner()||!$('playBellSettingsRoot'))return;settings=await rpc('yt_play_bell_settings');
   $('playBellGpsRequired').checked=settings.bell_gps_required!==false;$('playFreeflowGpsRequired').checked=settings.freeflow_gps_required!==false;
   $('playBellLat').value=settings.bell_lat??'';$('playBellLng').value=settings.bell_lng??'';
   $('playBellRadius').value=settings.bell_radius_m??100;$('playBellRemind').value=settings.bell_remind_seconds??30;
   $('playBellComplete').value=settings.bell_complete_seconds??60;
   $('playBellTypes').innerHTML=(settings.types||[]).map(t=>`<div class="action-row"><span>${esc(t.label_zh)} / ${esc(t.label_en)} · ${t.enabled?'启用':'关闭'}</span><button type="button" data-bell-type="${esc(t.id)}" class="quiet">编辑</button></div>`).join('');
   $('playBellTypes').onclick=e=>{const b=e.target.closest('[data-bell-type]');if(b)editType(settings.types.find(t=>t.id===b.dataset.bellType));};
-  await mapInit();}
+  if(withMap)await mapInit().catch(()=>notice('地图暂时无法加载，仍可手动填写坐标。',true));}
  async function loadInviteSettings(){if(!isOwner()||!$('playInviteSettingsRoot'))return;settings=await rpc('yt_play_bell_settings');$('playMinSpend').value=settings.invite_min_spend_rm??'';await loadPending();await loadRefundPending();}
  async function saveInviteSettings(){try{settings=settings||await rpc('yt_play_bell_settings');const value=$('playMinSpend').value.trim();if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))throw Error('最低消费金额不正确');const data={invite_min_spend_rm:value===''?null:Number(value)};settings=await rpc('yt_play_bell_settings',{p_data:data});notice('邀请码消费门槛已保存');}catch(e){notice(e.message,true);}}
  async function loadPending(){const rows=await rpc('yt_play_referral_pending');const root=$('playReferralPending');if(!root)return;

@@ -9,6 +9,20 @@ export function createConsole({db,work,isOwner,isOwnerLimited=()=>false,isCashie
  const toolHead=drawer.querySelector('.tool-head');let activeCategory=null,directoryButton=null;
  const categories={products:{title:'商品与套餐',items:[['freeflow','FreeFlow 设置','畅饮菜单、指定酒款与有效时段'],['catalog','商品与系列','菜单、价格与商品权益'],['custompricing','订制饮品材料与计价','材料成本、Margin、Discount 与订制历史'],['storebox','存酒箱','套餐、挑战与杯数']]},members:{title:'会员与奖励',items:[['members','会员管理','个人奖励、积分流水与直接处理'],['rewards','奖励','发放、短码与兑奖规则'],['loyalty','会员与积分','会员活动、邀请码与积分'],['moon','Moon 旧码录入','录入旧码并关联奖励'],['pin','会员协助','现场重设顾客 PIN']]},campaigns:{title:'活动与推广',items:[['campaign','活动与游戏','活动、开放状态与奖池'],['lucky','Lucky Box','模式、奖池与积分规则'],['ambassador','Ambassador','Pass、价格与佣金结算']]},operations:{title:'团队与收银',items:[['foodcourt','Foodcourt 对账','商品核对、补单与原单修正'],['team','团队与权限','账号、收银与订单权限'],['paymentqr','DuitNow 收款二维码','Cashier 收款二维码设置']]},customer:{title:'顾客端体验',items:[['service','服务铃','服务范围、提醒时长与类型'],['home','客户端设计','首页布局与文案'],['banners','轮播广告','上传、排序与上架'],['receipt','账单样式','店名、内容与打印']]},system:{title:'系统维护',items:[['factory','系统重置','选择范围并双重确认']]}};
  categories.all={title:'全部设置',items:Object.values(categories).flatMap(group=>group.items.map(([id,title,description])=>[id,title,group.title+' · '+description]))};
+ const query=$('findTool'),results=$('foundTools');
+ if(query&&results){
+ const choices=categories.all.items.filter(([id])=>id!=='factory');
+ query.oninput=()=>{
+ const term=query.value.trim().toLowerCase();results.replaceChildren();results.hidden=!term||!isOwner();if(results.hidden)return;
+ const aliases={receipt:'收据 小票',freeflow:'配套 无限',team:'员工',service:'gps 定位',paymentqr:'付款',catalog:'酒卡',members:'兑换'};
+ for(const [id,name,desc] of choices){
+ if(![id,name,desc,aliases[id]].join(' ').toLowerCase().includes(term))continue;
+ const b=document.createElement('button');b.type='button';b.dataset.ownerTool=id;b.textContent=name;results.append(b)
+ }
+ if(!results.childElementCount)results.textContent='无匹配，仍可从下方分类查找';
+ };
+ query.onkeydown=e=>{if(e.key==='Enter'&&results.childElementCount===1&&isOwner())results.firstElementChild.click();if(e.key==='Escape'){query.value='';query.oninput()}}
+ }
  const categoryPages={};const toolBody=drawer.querySelector('.tool-body');let backButton=null;
  if(typeof document.createElement==='function'){backButton=document.createElement('button');backButton.type='button';backButton.className='tool-back hidden';backButton.textContent='‹ 返回分类';backButton.addEventListener('click',()=>showCategory(activeCategory));toolHead.prepend(backButton);
   for(const [categoryKey,category] of Object.entries(categories)){const page=document.createElement('section');page.className='tool-category-page hidden';page.dataset.categoryPage=categoryKey;page.innerHTML='<p class="kicker">管理分类</p><h3></h3><p class="muted">选择一个功能进入完整设置页面。</p><div class="tool-child-grid"></div>';page.querySelector('h3').textContent=category.title;for(const [key,title,description] of category.items){const button=document.createElement('button');button.type='button';button.dataset.openTool=key;button.innerHTML='<strong></strong><span></span>';button.querySelector('strong').textContent=title;button.querySelector('span').textContent=description;button.addEventListener('click',()=>open(key));page.querySelector('.tool-child-grid').append(button);}toolBody.append(page);categoryPages[categoryKey]=page;}
@@ -66,7 +80,7 @@ export function createConsole({db,work,isOwner,isOwnerLimited=()=>false,isCashie
    if(key==='service'){await globalThis.ytPlayWork?.loadSettings?.();globalThis.ytPlayWork?.mapRefresh?.();}
   }catch(e){notice(e.message||'加载失败，请重试',true);}finally{if(epoch===loadEpoch)settingsLayout.activate(key,key==='ambassador'&&!isOwnerLimited()?document.querySelector('#ytaOwnerOverlay .yta-body'):selectedPane);}
  }
- function roleChanged(){foodcourt?.clear();if(!isOwner())settingsLayout.clear();if(directoryButton)directoryButton.hidden=!isOwner();
+ function roleChanged(){if(query&&results){query.value="";results.replaceChildren();results.hidden=true}foodcourt?.clear();if(!isOwner())settingsLayout.clear();if(directoryButton)directoryButton.hidden=!isOwner();
   if(!isOwner())memberCenter?.clear();
   if(!isOwner()&&!isOwnerLimited()){ownerReports?.clear();pointsAdmin?.clear();receiptSettings?.clear();paymentQrSettings?.clear();homeEditor?.cancel();moonEditor?.clear();luckyEditor?.clear();}dayClose?.clear();for(const b of document.querySelectorAll('[data-cashier-tool]'))b.classList.toggle('hidden',!isCashier());
   for(const button of document.querySelectorAll('[data-go-tab="admin"],[data-owner-tool]'))button.classList.toggle('hidden',!isOwner()&&!(isOwnerLimited()&&button.dataset.ownerTool==='ambassador'));
