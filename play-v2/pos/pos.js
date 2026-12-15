@@ -1,5 +1,6 @@
-import {createWorkspace} from '../service/workspace.mjs?v=1';
-import {drawNav,showCounts} from './service-layout.mjs?v=20261215-floor-1';
+import {tickets} from '../service/tickets.mjs?v=1';
+import {createWorkspace} from '../service/workspace.mjs?v=counter1';
+import {drawNav,showCounts} from './service-layout.mjs?v=counter1';
 import {createProductionHistory} from './production-history.mjs?v=20261203-order-time-v54';
 import {createMultiKds} from './kds-multi.mjs?v=20261215-floor-1';
 import {askReason,mountReasonChoices} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
@@ -7,7 +8,7 @@ import {createCatalogAdmin} from './catalog-admin.js?v=20261125-catalog-admin-v3
 import {createOrderAudit} from './order-audit.js?v=20261125-cancelled-tabs-v35';
 import {adjustmentPreview} from './adjustment-preview.mjs?v=20261125-cart-offers-v31';
 import {createCategoryRail} from './category-rail.mjs?v=20261124-category-scroll-v30';
-import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mjs?v=20261124-pos-shop-v29';
+import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mjs?v=counter1';
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {createOrderAppender} from './order-append.js?v=20261114-drawer-group-kds-v20';
 import {createFreeflowWork} from './freeflow.js?v=20261215-floor-1';
@@ -98,7 +99,7 @@ function showNotice(message,bad=false,persist=false){const n=$('notice'),label=$
 function busy(btn,fn){if(btn?.disabled)return Promise.resolve();if(btn)btn.disabled=true;return Promise.resolve().then(fn).catch(e=>{showNotice(errorText(e),true);throw e}).finally(()=>{if(btn)btn.disabled=false});}
 async function getBearer(){const {data,error}=await db.auth.getSession();if(error||!data.session?.access_token)throw Error('not_authenticated');return data.session.access_token;}
 async function work(action,data={},signed=false){const headers={'Content-Type':'application/json',apikey:conf.publishableKey,Authorization:"Bearer "+conf.edgeKey};if(signed)headers.Authorization='Bearer '+await getBearer();const endpoint=action.startsWith('reset_')?(conf.url||'')+'/functions/v1/yt-owner-reset':workURL;const resp=await fetch(endpoint,{method:'POST',headers,cache:'no-store',body:JSON.stringify({action,...data})});const res=await resp.json().catch(()=>({ok:false,error:'server_unavailable'}));if(!resp.ok||!res.ok)throw Error(res.error||'server_unavailable');return res;}
-function resetLogin(){floor.reset();catalogAdmin?.clear();orderAudit?.clear();workReadEpoch++;orderRefreshGate.clear();playUpgrade.clear();orderAppender?.clear();orderApprovals?.clear();clearInterval(state.benefitTimer);state.shownBenefit=null;state.benefitLoading=false;state.benefitListEpoch=(state.benefitListEpoch||0)+1;benefitEpoch++;state.editBusy=false;closeEditDialog();state.revisionRequests=[];state.editCart.clear();state.editPending=null;state.adjustmentPending=null;stopRedeemCamera();stopPolling();storeBox?.clear();freeflow?.clear();state.freeflowQueue=[];limitedReportView?.clear();limitedReportView=null;state.cart.clear();state.ambassadorDraft=null;state.draftSummary=null;state.draftSelection=null;state.pendingSubmit=null;state.draftEpoch++;state.ownerDashboard=null;state.ownerDashboardDay=null;state.ownerDashboardLoading=false;state.storeBoxQueue=[];state.seenStoreBox=new Set();state.seenStoreBoxInitialized=false;state.seenKds=new Set();state.seenKdsInitialized=false;state.seenPending=new Set();state.seenInitialized=false;state.activeView='login';state.identity=null;customPricing?.refreshAccess();state.authUserId=null;consoleUI?.roleChanged();buildNav();$('revisionApprovalTab')?.classList.toggle('hidden',!isOwner());if(!isOwner()){approvalCount=null;$('revisionApprovalCount')?.classList.add('hidden');}$('accountMenu').classList.add('hidden');$('accountMenu').open=false;$('signinForm').classList.remove('hidden');$('firstPasswordForm').classList.add('hidden');$('signin').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');$('accountName').textContent='WORK ACCOUNT';}
+function resetLogin(){$('receiptNext').replaceChildren();rack.reset();floor.reset();catalogAdmin?.clear();orderAudit?.clear();workReadEpoch++;orderRefreshGate.clear();playUpgrade.clear();orderAppender?.clear();orderApprovals?.clear();clearInterval(state.benefitTimer);state.shownBenefit=null;state.benefitLoading=false;state.benefitListEpoch=(state.benefitListEpoch||0)+1;benefitEpoch++;state.editBusy=false;closeEditDialog();state.revisionRequests=[];state.editCart.clear();state.editPending=null;state.adjustmentPending=null;stopRedeemCamera();stopPolling();storeBox?.clear();freeflow?.clear();state.freeflowQueue=[];limitedReportView?.clear();limitedReportView=null;state.cart.clear();state.ambassadorDraft=null;state.draftSummary=null;state.draftSelection=null;state.pendingSubmit=null;state.draftEpoch++;state.ownerDashboard=null;state.ownerDashboardDay=null;state.ownerDashboardLoading=false;state.storeBoxQueue=[];state.seenStoreBox=new Set();state.seenStoreBoxInitialized=false;state.seenKds=new Set();state.seenKdsInitialized=false;state.seenPending=new Set();state.seenInitialized=false;state.activeView='login';state.identity=null;customPricing?.refreshAccess();state.authUserId=null;consoleUI?.roleChanged();buildNav();$('revisionApprovalTab')?.classList.toggle('hidden',!isOwner());if(!isOwner()){approvalCount=null;$('revisionApprovalCount')?.classList.add('hidden');}$('accountMenu').classList.add('hidden');$('accountMenu').open=false;$('signinForm').classList.remove('hidden');$('firstPasswordForm').classList.add('hidden');$('signin').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');$('accountName').textContent='WORK ACCOUNT';}
 async function login(e){e.preventDefault();await busy($('signinBtn'),async()=>{
  const username=$('username').value.trim().toLowerCase(),password=$('password').value;
  const setup=$('setupLab');
@@ -133,13 +134,44 @@ async function changeCashierFirstPassword(e){e.preventDefault();const button=e.s
  showNotice('工作账号新密码设置成功，请重新登录');
  }).catch(()=>{});}
 
-const defaultTab=()=>limitedRole()?'limited':'shift';
+const defaultTab=()=>limitedRole()?'limited':'create';
+const rack=tickets({
+ state,base:()=>draftKey(),cashier:isCashier,cart:openCartDrawer,notice:showNotice,money,unpaid:unpaidRows,
+ all:()=>showTab('unpaid'),
+ review:async id=>{
+  await refreshOrders(false)
+  const row=unpaidRows().find(item=>item.id===id)
+  if(!row)throw Error('该单状态已更新，请核对订单记录')
+  const btn=Array.from($('unpaidList').querySelectorAll('[data-order-cart]')).find(b=>b.dataset.orderCart===id)
+  if(btn&&!btn.disabled&&row.payment_status==='unpaid'&&!['rejected','pending','cancel_pending'].includes(row.backdate_approval_status)&&!String(row.order_no||'').startsWith('TMP'))return openOrderCart(id)
+  showTab('unpaid')
+  const match=Array.from($('unpaidList').querySelectorAll('.order')).find(x=>Array.from(x.querySelectorAll('button')).some(b=>Object.values(b.dataset).includes(id)))
+  match?.scrollIntoView({block:'center'});match?.animate([{outline:'3px solid #ffd591'},{outline:'3px solid transparent'}],1800)
+ },
+ load:d=>{
+  state.draftEpoch++;state.draftLoading=false;state.ambassadorDraft=null
+  $('orderNote').value='';$('tableInput').value='';$('orderNote').closest('details').open=false
+  $('draftRewardChoices').replaceChildren();$('draftRewardRows').replaceChildren();$('billExtras').open=false
+  setDraftRedeemOpen(false);restoreDraft()
+  $('orderBusinessDay').value=d.businessDay||state.businessDay
+  $('cashierDirect').checked=isCashier()&&d.direct!==false
+  $('checkoutPayLater').checked=d.checkoutMode==='pay_later'
+  $('checkoutPayNow').checked=!$('checkoutPayLater').checked
+  $('searchProduct').value='';$('categoryProduct').value=''
+  updateCreateHint();renderCatalog();renderCart()
+ }
+})
+$('backToLive').onclick=()=>showTab('shift')
 const floor=createWorkspace({
  db,actor:()=>state.authUserId,day:()=>state.businessDay,products:()=>state.catalog,owner:isOwner,cashier:isCashier,
  waiting:()=>state.pending?.length||0,approvals:()=>approvalCount||0,
  sync:()=>refreshOrders(false),go:showTab,details:r=>showTab('freeflow',null,r),
- full:()=>{showTab('create');$('quickFlow').click()},
- pay:async id=>{const item=state.active.find(o=>o.id===id);if(!item||item.payment_status!=='unpaid')throw Error('请在挂单中重新核对订单状态');await openOrderCart(id)},
+ full:form=>{showTab('create');$('quickFlow').click()
+  if(form&&form.id&&state.cart.size===0&&!state.draftSelection&&!state.ambassadorDraft&&!state.draftSummary?.holds?.length&&!state.pendingSubmit&&!state.draftMutating&&!state.draftSaving&&!$('tableInput').value&&!$('orderNote').value&&$('orderBusinessDay').value===state.businessDay){
+   $('tableInput').value=form.table;adjustCart(form.id,form.n)
+  }else if(form&&state.cart.size)showNotice('已保留当前草稿。如需单独点配套，请点「下一桌」。')
+ },
+ pay:async id=>{const item=state.active.find(o=>o.id===id);if(!item||item.payment_status!=='unpaid'||String(item.order_no||'').startsWith('TMP-')||['pending','cancel_pending','rejected'].includes(item.backdate_approval_status))throw Error('请在挂单中重新核对订单状态');await openOrderCart(id)},
  people:(id,sid)=>freeflow.openBilling(id,sid),proxy:id=>freeflow.serviceOrder(id),
  code:(...args)=>freeflow.inlineCode(...args),stopCode:()=>freeflow?.inlineClose(),
  error:err=>err.message==='freeflow_table_occupied'?'这桌已有分组，请从现场选择原组加人；确需另开可进入完整点单。':errorText(err)
@@ -153,7 +185,7 @@ function buildNav(){const nav=$('nav');$('tab-benefits')?.classList.toggle('bene
   ?[['admin','管理'],['create','点单'],['orders','订单'],['benefits','Game Pass'],['storebox','存酒箱']]
   :isCashier()?[['orders','订单'],['create','点单'],['benefits','Game Pass'],['storebox','存酒箱']]
   :[['create','点单'],['orders','订单'],['benefits','Game Pass'],['storebox','存酒箱']];
- if(state.identity&&!limitedRole())tabs.push(['shift','营业'],['freeflow','FreeFlow']);if(isOwner()||isCashier())tabs.push(['custompricing','订制计价']);
+ if(state.identity&&!limitedRole())tabs.push(['shift','FreeFlow']);if(isOwner()||isCashier())tabs.push(['custompricing','订制计价']);
  if(state.luckyMode?.mode==='off'){const index=tabs.findIndex(([key])=>key==='benefits');if(index>=0)tabs.splice(index,1);}
  if(isCashier()||isOwner())tabs.push(['bell','服务铃']);
  if(state.ambassadorAccess&&!limitedRole())tabs.push(['ambassador','发 Pass']);
@@ -167,7 +199,7 @@ function productionItems(row){return (row?.items||[]).flatMap(item=>{
  const left=Math.max(0,Number(item.quantity)-(typeof kdsMulti!=='undefined'?kdsMulti?.servedCount('order',item.id)||0:0));return left>0?[{...item,quantity:item.fulfilled?item.quantity:left}]:[];
 });}
 function productionRows(){return (state.active||[]).filter(row=>row.status==='confirmed'&&(!['pending','approved'].includes(row.backdate_approval_status)||row.backdate_approval_status==='approved'&&!!row.backdate_collected_at)&&!['awaiting_payment','rejected'].includes(row.backdate_approval_status)&&productionItems(row).some(item=>!item.fulfilled));}
-function unpaidRows(){return (state.active||[]).filter(row=>row.backdate_approval_status!=='pending'&&((row.payment_status==='unpaid'||row.payment_status==='paid'&&((isAmbassadorOrder(row)||isStandaloneFreeflow(row))&&Number(row.balance_rm)>0||row.backdate_approval_status==='approved'&&Math.abs(Number(row.balance_rm||0))>=.01))&&(row.status==='fulfilled'||row.status==='confirmed')));}function updateAlertDots(){const pending=isCashier()&&Number(state.pending?.length)>0,kds=productionRows().length+Number(state.storeBoxQueue?.length)+Number(state.freeflowQueue?.length||0),unpaid=unpaidRows().length;const orders=[...($('nav')?.querySelectorAll?.('button')||[])].find(button=>button.dataset.tab==='orders'),pendingTab=$('orderPendingTab'),activeTab=[...($('orderTabs')?.querySelectorAll?.('button')||[])].find(button=>button.dataset.goTab==='orders'),unpaidTab=$('orderUnpaidTab');showCounts(isCashier()?state.pending?.length||0:0,unpaid,kds);pendingTab?.classList.toggle('has-alert',pending);activeTab?.classList.toggle('has-alert',kds>0);unpaidTab?.classList.toggle('has-alert',unpaid>0);}
+function unpaidRows(){return (state.active||[]).filter(row=>row.backdate_approval_status!=='pending'&&((row.payment_status==='unpaid'||row.payment_status==='paid'&&((isAmbassadorOrder(row)||isStandaloneFreeflow(row))&&Number(row.balance_rm)>0||row.backdate_approval_status==='approved'&&Math.abs(Number(row.balance_rm||0))>=.01))&&(row.status==='fulfilled'||row.status==='confirmed')));}function updateAlertDots(){rack.bills();const pending=isCashier()&&Number(state.pending?.length)>0,kds=productionRows().length+Number(state.storeBoxQueue?.length)+Number(state.freeflowQueue?.length||0),unpaid=unpaidRows().length;const orders=[...($('nav')?.querySelectorAll?.('button')||[])].find(button=>button.dataset.tab==='orders'),pendingTab=$('orderPendingTab'),activeTab=[...($('orderTabs')?.querySelectorAll?.('button')||[])].find(button=>button.dataset.goTab==='orders'),unpaidTab=$('orderUnpaidTab');showCounts(isCashier()?state.pending?.length||0:0,unpaid,kds);pendingTab?.classList.toggle('has-alert',pending);activeTab?.classList.toggle('has-alert',kds>0);unpaidTab?.classList.toggle('has-alert',unpaid>0);}
 function renderKdsEmpty(){const count=productionRows().length+Number(state.storeBoxQueue?.length)+Number(state.freeflowQueue?.length||0);$('kdsCount').textContent=String(count);$('kdsEmpty').classList.toggle('hidden',count>0);}
 function updateStoreBoxQueue(rows){const list=rows||[],ids=new Set(list.map(row=>row.request_id));if(state.seenStoreBoxInitialized){const added=list.filter(row=>!state.seenStoreBox.has(row.request_id));const audibleCalls=added.filter(row=>row.request_source!=='cashier_checkout');if(audibleCalls.length){showNotice(`🔔 收到 ${audibleCalls.length} 个存酒箱叫酒请求`,false,true);announceNewOrder();}}state.storeBoxQueue=list;state.seenStoreBox=ids;state.seenStoreBoxInitialized=true;renderKdsEmpty();updateAlertDots();}
 function showTab(tab,orderId=null,visit=null){
@@ -183,7 +215,7 @@ function showTab(tab,orderId=null,visit=null){
  for(const section of ['shift','create','pending','orders','produced','unpaid','history','approvals','benefits','storebox','ambassador','bell','redeem','reset','admin','limited','custompricing','freeflow'])$('tab-'+section)?.classList.toggle('hidden',section!==tab);
  const orderView=['pending','orders','produced','unpaid','history','approvals'].includes(tab);$('orderTabs').classList.toggle('hidden',!orderView);
  for(const b of $('orderTabs').querySelectorAll('button'))b.classList.toggle('active',b.dataset.goTab===tab);
- for(const b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab||(orderView&&b.dataset.tab==='orders'&&(tab!=='unpaid'||!$('nav').querySelector('[data-tab=unpaid]'))));
+ for(const b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab||(tab==='freeflow'&&b.dataset.tab==='shift')||(orderView&&b.dataset.tab==='orders'&&(tab!=='unpaid'||!$('nav').querySelector('[data-tab=unpaid]'))));
  if(tab==='shift')floor.start();else if(floor.active())floor.stop();
  if(tab==='admin'&&!consoleUI)loadAdmin().then(loadOwnerRewardOffers).catch(e=>showNotice(errorText(e),true));
  if(tab==='admin')loadOwnerDashboard().catch(e=>showNotice(errorText(e),true));
@@ -223,6 +255,7 @@ async function loadCatalog(){const [products,series]=await Promise.all([db.rpc('
   const sel=$('productSeries');const value=sel.value;sel.replaceChildren(new Option('未配置系列（不发权益）',''));for(const row of state.series)sel.add(new Option(row.name+' · '+({games:'小游戏资格',choose:'游戏结算领取',none:'不赠送权益',pending:'不发放权益'}[row.benefit_mode]||row.benefit_mode),row.id));sel.value=state.series.some(x=>x.id===value)?value:'';
   renderCatalog();renderCart();if(isOwner()){renderProductAdmin();renderSeriesAdmin();}}
 function renderCategoryButtons(){const root=$('categoryProductButtons');if(!root)return;const options=[...$('categoryProduct').options],signature=JSON.stringify(options.map(o=>[o.value,o.textContent]));if(root.dataset.signature!==signature){const left=root.scrollLeft;root.replaceChildren(...options.map(option=>{const b=document.createElement('button');b.type='button';b.className='category-pill';b.dataset.category=option.value;b.textContent=option.textContent;b.setAttribute('aria-pressed','false');return b;}));root.dataset.signature=signature;root.scrollLeft=left;}root.querySelectorAll('[data-category]').forEach(b=>{const active=b.dataset.category===$('categoryProduct').value&&!$('searchProduct').value.trim();b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});root.updateCategoryRail?.();}
+$('catalog').addEventListener('click',ev=>{const minus=ev.target.closest('[data-less]');if(minus){ev.stopImmediatePropagation();adjustCart(minus.dataset.less,-1)}},true)
 function updateCatalogSelection(){syncCatalogSelection($('catalog'),state.cart,{locked:state.draftSaving||!!state.pendingSubmit||state.draftMutating||!!state.ambassadorDraft||!!state.draftSummary?.holds?.length||!!state.draftSelection});}
 function recentV2(id){
  const row=$('recentV2');row.replaceChildren();
@@ -254,9 +287,9 @@ const draftItems=()=>[...state.cart].map(([product_id,quantity])=>({product_id,q
 const draftKey=()=>`yt-pos-v5-draft:${portal}:${state.identity?.username||''}`;
 function restoreDraft(){
  state.cart.clear();state.draftId=crypto.randomUUID();state.draftSummary=null;state.draftSelection=null;state.pendingSubmit=null;state.currentRequestId=null;
- try{const oldKey=`yt-pos-v5-draft:cashier:${state.identity?.username||''}`;if(state.identity?.role==='cashier'&&!v2Session.getItem(draftKey())&&v2Session.getItem(oldKey)){v2Session.setItem(draftKey(),v2Session.getItem(oldKey));v2Session.removeItem(oldKey);}const d=JSON.parse(v2Session.getItem(draftKey())||'null');if(d?.draftId){state.draftId=d.draftId;state.cart=new Map(d.items||[]);for(const x of d.customProducts||[])if(x?.id&&!state.catalog.some(p=>p.id===x.id))state.catalog.push({...x,active:true,category:'CUSTOM',is_drink:true});state.ambassadorDraft=d.ambassador||null;state.draftSelection=d.selection||null;state.pendingSubmit=d.pending||null;$('tableInput').value=d.table||'';$('orderNote').value=d.note||'';if(d.note&&$('orderNote').closest?.('details'))$('orderNote').closest('details').open=true;if($('orderBusinessDay'))$('orderBusinessDay').value=(d.items?.length||d.ambassador||d.pending)?(d.businessDay||''):'';const mode=state.pendingSubmit?.p_checkout_mode||'pay_now';$('checkoutPayNow').checked=mode==='pay_now';$('checkoutPayLater').checked=mode!=='pay_now';if(state.pendingSubmit)$('cashierDirect').checked=state.pendingSubmit.p_channel==='cashier';}}catch{}
+ try{const oldKey=`yt-pos-v5-draft:cashier:${state.identity?.username||''}`;if(state.identity?.role==='cashier'&&!v2Session.getItem(draftKey())&&v2Session.getItem(oldKey)){v2Session.setItem(draftKey(),v2Session.getItem(oldKey));v2Session.removeItem(oldKey);}const d=JSON.parse(v2Session.getItem(draftKey())||'null');if(d?.draftId){state.draftId=d.draftId;state.cart=new Map(d.items||[]);for(const x of d.customProducts||[])if(x?.id&&!state.catalog.some(p=>p.id===x.id))state.catalog.push({...x,active:true,category:'CUSTOM',is_drink:true});state.ambassadorDraft=d.ambassador||null;state.draftSelection=d.selection||null;state.pendingSubmit=d.pending||null;$('tableInput').value=d.table||'';$('orderNote').value=d.note||'';if(d.note&&$('orderNote').closest?.('details'))$('orderNote').closest('details').open=true;if($('orderBusinessDay'))$('orderBusinessDay').value=(d.items?.length||d.ambassador||d.pending)?(d.businessDay||''):'';const mode=state.pendingSubmit?.p_checkout_mode||'pay_now';if(d.direct!=null)$('cashierDirect').checked=isCashier()&&d.direct;$('checkoutPayNow').checked=mode==='pay_now';$('checkoutPayLater').checked=mode!=='pay_now';if(state.pendingSubmit)$('cashierDirect').checked=isCashier()&&state.pendingSubmit.p_channel==='cashier';}}catch{}
 }
-function saveDraft(){if(!state.identity)return;try{v2Session.setItem(draftKey(),JSON.stringify({draftId:state.draftId,items:[...state.cart],customProducts:[...state.cart.keys()].map(id=>state.catalog.find(p=>p.id===id&&p.category==='CUSTOM')).filter(Boolean),ambassador:state.ambassadorDraft,selection:state.draftSelection,pending:state.pendingSubmit,table:$('tableInput').value,note:$('orderNote').value,businessDay:$('orderBusinessDay')?.value||state.businessDay,checkoutMode:$('checkoutPayNow').checked?'pay_now':'pay_later'}));}catch{}}
+function saveDraft(){if(!state.identity)return;try{v2Session.setItem(draftKey(),JSON.stringify({draftId:state.draftId,held:!!state.draftSummary?.holds?.length,direct:$('cashierDirect').checked,items:[...state.cart],customProducts:[...state.cart.keys()].map(id=>state.catalog.find(p=>p.id===id&&p.category==='CUSTOM')).filter(Boolean),ambassador:state.ambassadorDraft,selection:state.draftSelection,pending:state.pendingSubmit,table:$('tableInput').value,note:$('orderNote').value,businessDay:$('orderBusinessDay')?.value||state.businessDay,checkoutMode:$('checkoutPayNow').checked?'pay_now':'pay_later'}));rack.paint()}catch{}}
 function updateDraftControls(){
  const opts=$('billExtras');if(opts&&(state.draftSummary?.holds?.length||state.draftSelection||state.ambassadorDraft))opts.open=true;
  
@@ -376,7 +409,20 @@ async function scanAmbassadorPass(raw){
 }
 function setDraftRedeemOpen(open){const panel=$('draftRedeemPanel'),button=$('draftRedeemToggle');if(!panel||!button)return;panel.classList.toggle('hidden',!open);panel.setAttribute('aria-hidden',String(!open));button.setAttribute('aria-expanded',String(open));if(open){$("billExtras").open=true;$("draftRedeemToken")?.focus()}}
 async function scanDraftReward(){return draftOperation(async()=>{
- const raw=$('draftRedeemToken').value.trim();const custom=await customPricing?.scan(raw);if(custom){if(custom.cancelled){$('draftRedeemToken').value='';return;}if(!state.catalog.some(x=>x.id===custom.id))state.catalog.push({...custom,active:true,category:'CUSTOM',is_drink:true});state.cart.set(custom.id,(state.cart.get(custom.id)||0)+1);$('draftRedeemToken').value='';saveDraft();await refreshDraftSummary();showNotice('订制饮品已通过 Redeem 加入购物车');return;}if(isAmbassadorToken(raw)){await scanAmbassadorPass(raw);return;}
+ const raw=$('draftRedeemToken').value.trim();
+ if(/^member:/i.test(raw)){
+  $('draftRedeemToken').value=''
+  throw Error(state.luckyMode?.mode==='off'?'这是会员码。请在收款页绑定本单，或到 FreeFlow 选择组别后绑定。':'这是会员码。请选择对应订单或 FreeFlow 分组进行绑定。')
+ }
+ try{
+  const url=new URL(raw)
+  if(url.searchParams.has('box')||url.searchParams.has('freeflow')||url.searchParams.has('freeflow_restore')){
+   $('draftRedeemToken').value=''
+   showNotice(url.searchParams.has('box')?'存酒领取码由顾客本人扫码领取。员工可在存酒箱查看进度。':'这是顾客畅饮入口，请让顾客用自己的手机扫码。')
+   return
+  }
+ }catch{}
+ const custom=await customPricing?.scan(raw);if(custom){if(custom.cancelled){$('draftRedeemToken').value='';return;}if(!state.catalog.some(x=>x.id===custom.id))state.catalog.push({...custom,active:true,category:'CUSTOM',is_drink:true});state.cart.set(custom.id,(state.cart.get(custom.id)||0)+1);$('draftRedeemToken').value='';saveDraft();await refreshDraftSummary();showNotice('订制饮品已通过 Redeem 加入购物车');return;}if(isAmbassadorToken(raw)){await scanAmbassadorPass(raw);return;}
  
  const moonCode=extractMoonCode(raw);
  let h=null;
@@ -1105,7 +1151,7 @@ async function openOrderCart(id){
  clearDuitnowProof();
  if($('agedOrderAction'))$('agedOrderAction').value='complete';
  if(state.cashTenderOrder!==id){state.cashTenderText='';state.cashTenderOrder=id;state.cashTenderDueCents=null;}
- state.selectedOrderCart=id;cashierPackageQuote=null;cashierPackageOrder=null;state.activeRewardHold=null;state.duitnowQrLoaded=false;state.duitnowQrError=null;$('cartRedeemToken').value='';
+ $('receiptNext').replaceChildren();state.selectedOrderCart=id;cashierPackageQuote=null;cashierPackageOrder=null;state.activeRewardHold=null;state.duitnowQrLoaded=false;state.duitnowQrError=null;$('cartRedeemToken').value='';
  $('cartRedeemChoices').innerHTML='';$('orderCartClaims').replaceChildren();$('orderCartClaims').classList.add('hidden');$('orderCartOverlay').classList.remove('hidden');
  document.body.classList.add('sheet-open');await refreshOrderCart();
 }
@@ -1128,13 +1174,30 @@ function renderCashTender(q,row){
  if(state.cashTenderOrder!==state.selectedOrderCart||state.cashTenderDueCents!==due){state.cashTenderText='';state.cashTenderOrder=state.selectedOrderCart;state.cashTenderDueCents=due;}
  panel.classList.remove('hidden');const tender=paintCashTender();$('cartCheckoutBtn').disabled=!q.can_pay||!tender?.ready;return tender;
 }
+// These are links to native actions, never a second set of permission or payment rules.
+function receiptNext(id,paid){
+ const host=$('receiptNext');host.replaceChildren()
+ if(!paid||!id)return
+ const native=()=>Array.from($('paidList').querySelectorAll('button[data-play-member-scan],button[data-play-order-qr],button[data-play-custom-member-scan],button[data-benefits],button[data-receipt]')).filter(b=>!b.disabled&&Object.values(b.dataset).includes(id))
+ for(const source of native()){
+  const b=document.createElement('button');b.type='button';b.textContent=source.textContent
+  b.onclick=async()=>{
+   const active=native().find(btn=>JSON.stringify(btn.dataset)===JSON.stringify(source.dataset)&&btn.textContent===source.textContent)
+   if(id!==state.selectedOrderCart||!active){showNotice('订单状态有变动，请重新查看已结账记录。',true);return}
+   await escapeOrderCart()
+   if(!state.selectedOrderCart&&active.isConnected&&!active.disabled)active.click()
+  }
+  host.append(b)
+ }
+}
 async function refreshOrderCart(){if(!state.selectedOrderCart)return;
  const id=state.selectedOrderCart,row=[...state.active,...state.pending,...state.paid].find(x=>x.id===id),ambassador=isAmbassadorOrder(row);
  const backdatePending=row?.backdate_approval_status==='pending';
  const aged=isAgedOrderRow(row)&&!ambassador;
  const [receipt,summary]=await Promise.all([
   db.rpc('yt_pos_receipt',{p_order:id}),ambassador?Promise.resolve({data:null,error:null}):db.rpc('yt_pos_cart_summary',{p_order:id})]);
- const bill=unpack(receipt),q=ambassador?{order_no:row.order_no,gross_rm:row.amount_rm,reserved_discount_rm:0,payable_rm:row.amount_rm,unresolved_count:0,minimum_met:true,status:row.status,payment_status:row.payment_status,store_box_only:false,can_pay:row.payment_status==='unpaid',moon_codes:[],holds:[]}:unpack(summary);
+ if(state.selectedOrderCart!==id)return;const bill=unpack(receipt),q=ambassador?{order_no:row.order_no,gross_rm:row.amount_rm,reserved_discount_rm:0,payable_rm:row.amount_rm,unresolved_count:0,minimum_met:true,status:row.status,payment_status:row.payment_status,store_box_only:false,can_pay:row.payment_status==='unpaid',moon_codes:[],holds:[]}:unpack(summary);
+ receiptNext(id,q.payment_status==='paid'&&!backdatePending);
  $('orderCartTitle').textContent='#'+(q.order_no||bill.order_no)+' · '+(ambassador?'Freeflow 收款':'优惠与结账');
  $('agedOrderControls')?.classList.toggle('hidden',!aged);
  if(aged)$('agedOrderHint').textContent=isOwner()?'Owner 可在此直接完成付款或取消；请填写原因并核对实际收款。':'完成付款资料后送 Owner 审批；批准前不收款、不取消、不计业绩。';
@@ -1332,7 +1395,11 @@ async function checkoutOrderCart(){const btn=$('cartCheckoutBtn');await busy(btn
  if(result.cashier_managed_packages){showNotice('已收款，Package / Challenge 已由 Cashier 排进 KDS，无需顾客扫码');}
  else if(result.store_box_claims?.length){await showCheckoutStoreBoxClaims(result.store_box_claims
 );showNotice('已结账，顾客领取码已生成');}
- else if(floor.active()&&row?.has_freeflow_group&&row?.id){const paidId=row.id;await escapeOrderCart();await floor.payDone(paidId)}
+ else if(row?.has_freeflow_group&&row?.id&&(!row.backdate_approval_status||row.backdate_approval_status==='not_required')&&!String(row.order_no||'').startsWith('TMP')&&row.backdate_approval_status!=='pending'&&(floor.active()||state.currentTab==='create')){
+  const paidId=row.id;await escapeOrderCart()
+  if(!floor.active()){floor.focus(paidId);showTab('shift')}
+  await floor.payDone(paidId)
+ }
  else showNotice(ambassador?'Freeflow 销售与 AB 收款已登记，佣金已记入 Ambassador。':'Foodcourt／Cashier 收款已登记，奖券已随结账正式核销');
 
  }).catch(()=>{});}
@@ -1421,7 +1488,7 @@ function bind(){
   $('firstPasswordForm').onsubmit=changeCashierFirstPassword;$('firstPasswordBack').onclick=()=>{db.auth.signOut().finally(resetLogin);};
  $('logout').onclick=async()=>{saveDraft();stopRedeemCamera();stopPolling();if(db)await db.auth.signOut();resetLogin();};
  $('posSearchClear')?.addEventListener('click',()=>{$('searchProduct').value='';renderCatalog();$('searchProduct').focus({preventScroll:true});});
- $('posScanPass')?.addEventListener('click',()=>{openCartDrawer();setDraftRedeemOpen(true);});
+ $('posScanPass')?.addEventListener('click',()=>{openCartDrawer();$('billExtras').open=true;setDraftRedeemOpen(true);$('draftRedeemToken').scrollIntoView({block:'center'});});
  createCategoryRail($('categoryProductButtons'),{left:$('categoryScrollLeft'),right:$('categoryScrollRight')});
  $('searchProduct').oninput=renderCatalog;$('categoryProduct').onchange=renderCatalog;
  $('categoryProductButtons').onclick=e=>{const b=e.target.closest('button[data-category]');if(!b)return;$('categoryProduct').value=b.dataset.category;$('searchProduct').value='';renderCatalog();};

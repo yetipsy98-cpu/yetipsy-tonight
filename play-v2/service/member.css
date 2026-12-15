@@ -49,3 +49,22 @@ body:has(#homePage:not(.hide)):has(#mainView:not(.hide)),body:has(#authView:not(
 #appShell #homePage .home-ad-controls :is(.ad-position,button){color:var(--pine);border-color:#acb7ac}
 #appShell #homePage .home-ad-controls .ad-dots button{background:#aec1b3}
 #appShell #homePage .home-ad-controls .ad-dots button.active{background:var(--pine)}
+#freeflowCustomer .liveFoot,#freeflowCustomer .visitTotals{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#freeflowCustomer .liveFoot{font-size:12px;line-height:1.6;padding-top:7px;margin-top:8px;border-top:1px dashed #cbb486}
+#freeflowCustomer .visitTotals b{font-size:16px}
+#freeflowCustomer #passBack{color:#f7e9ca;font-size:14px;font-weight:650;background:none;border:0;min-height:42px;padding:4px}
+#freeflowCustomer .ff-shop-tools{flex-wrap:wrap}
+#freeflowCustomer .listMode{flex-wrap:wrap;gap:6px}
+#freeflowCustomer .listMode #stockCount{margin-right:auto}
+#freeflowCustomer .ff-menu-grid .ff-menu-item{border-radius:15px;min-height:94px;padding:13px;background:#fff9e9;color:#17372a;text-align:left;border:1px solid #f1e8d2}
+#freeflowCustomer .ff-menu-grid .ff-menu-item .ff-menu-name{color:#17372a;font-weight:760;font-size:17px}
+#freeflowCustomer .ff-menu-grid .ff-menu-item small{color:#436553;font-weight:500;line-height:1.4}
+#freeflowCustomer .ff-menu-grid .ff-menu-item.selected{background:#f5d092;outline:2px solid #ffc664}
+#freeflowCustomer .ff-menu-grid .ff-menu-item.is-sold-out{background:#b9beae}
+#freeflowCustomer .ff-menu-grid .ff-menu-item .ff-menu-select{background:#184936;color:#fff2ce;border-radius:11px;min-height:32px;min-width:32px}
+#freeflowCustomer .ff-menu-grid .ff-menu-item.is-sold-out .ff-menu-select{background:#634737}
+#freeflowCustomer .ff-shop-content{padding-bottom:22px}
+#sheetBackdrop:has(#freeflowCustomer) .sheet-head{display:none}
+#sheetBackdrop:has(#freeflowCustomer .ff-shop-empty:only-child) .sheet-head,#sheetBackdrop:has(#freeflowCustomer:not(:has(#passBack))) .sheet-head{display:flex}
+#sheetBackdrop:has(#freeflowCustomer) .bottom-sheet{height:100dvh;max-height:100dvh;padding-top:env(safe-area-inset-top);border-radius:0 0 0 0}
+@media(min-width:650px){#sheetBackdrop:has(#freeflowCustomer) .bottom-sheet{max-width:680px;margin:auto;border-radius:22px;height:94dvh}}

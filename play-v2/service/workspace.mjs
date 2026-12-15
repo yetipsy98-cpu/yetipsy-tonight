@@ -23,7 +23,7 @@ export function createWorkspace(api){
   if(visible){refresh(true);return}
   visible=true;epoch++;signature=''
   try{if(!focusOrder&&data.pending())makeForm()}catch{}
-  root.innerHTML=`<header class="shiftTitle"><div><span class="cap">ON SHIFT　 /　<span id="bizDay">—</span></span><h1>营业现场</h1></div><div class="shiftTools"><small id="syncAt">正在连接</small>${button('refresh','↻ 刷新')}${button('simple','普通点单','outline')}${button('new','＋ 开畅饮组','go')}</div></header>
+  root.innerHTML=`<header class="shiftTitle"><div><span class="cap">FREEFLOW　 /　<span id="bizDay">—</span></span><h1>畅饮分组</h1></div><div class="shiftTools"><small id="syncAt">正在连接</small>${button('refresh','↻ 刷新')}${button('archive','全部管理 ↗','outline')}${button('new','＋ 开组','go')}</div></header>
   <div class="shiftMessage" role="status" hidden></div><div class="shiftCounts"></div>
   <div class="floor"><section class="roster"><input id="findVisit" type="search" autocomplete="off" aria-label="找桌号、顾客或订单" placeholder="找桌号、顾客或订单"><div class="choices"></div><div class="rosterRows"></div></section><section class="desk"><div class="waiting">正在读取分组与账单…</div></section></div>`
   find('#findVisit').value=query
@@ -87,7 +87,7 @@ export function createWorkspace(api){
    day=next.day;find('#bizDay').textContent=day;lastAt=Date.now();find('#syncAt').textContent=time(lastAt)+' 更新'
    const sig=JSON.stringify(next.rows)+api.waiting()+api.approvals()
    if(!force&&sig===signature&&!focusOrder)return
-   signature=sig;rows=next.rows
+   signature=sig;rows=next.rows.filter(r=>r.id||r.bill?.ff)
    if(focusOrder){const hit=rows.find(r=>r.order_id===focusOrder);if(hit){chosen=hit.key;focusOrder='';form=null;kind=hit.phase==='ended'&&!hit.debt?'closed':'all';query='';find('#findVisit').value=''}}
    if(focusOrder&&!showQR){
     roster();find('.desk').innerHTML='<article><h2>正在同步原单</h2><p>暂未找到此单，请核对挂单或已结账记录后再开新单。</p>'+button('refresh','刷新')+button('check','查看订单记录')+'</article>';return
@@ -162,7 +162,7 @@ export function createWorkspace(api){
    }
    if(act==='refresh'){await refresh(true);return}
    if(act==='simple'){api.go('create');return}
-   if(act==='full'){api.full();return}
+   if(act==='full'){api.full(form?.pending?null:form);return}
    if(act==='archive'){api.go('freeflow');return}
    if(act==='approval'){api.go('approvals');return}
    if(act==='pending'){api.go('pending');return}
@@ -185,5 +185,7 @@ export function createWorkspace(api){
    if(act==='proxy')await api.proxy(r.id)
   }catch(error){report(api.error(error),true)}finally{if(b.isConnected)b.disabled=false}
  })
- return {start,stop,reset,refresh,payDone,active:()=>visible}
+ return {start,stop,reset,refresh,payDone,active:()=>visible,focus(id){
+  clearQr();focusOrder=id;form=null;if(visible)refresh(true)
+ }}
 }

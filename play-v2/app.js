@@ -3,7 +3,7 @@ import {readBindingIntent,saveBindingIntent,clearBindingIntent} from './binding-
 import {hasPendingGuestImport,readGuestCredential} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {createServiceBellClient} from './service-bell-client.mjs?v=20261111-history-entry-fix-v13';
 import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20261111-history-entry-fix-v13';
-import {createCustomerFreeflow} from './customer-freeflow.js?v=20261215-floor-1';
+import {createCustomerFreeflow} from './customer-freeflow.js?v=counter1';
 import {createLuckyBox} from './lucky-box.js?v=20261013-lucky-v2';
 import {buildRewardStacks,rewardAvailability,rewardWindow} from './reward-stacks.js?v=20261009-rewards-v6-2';
 import {createRewardBindingEditor,isBoundReward} from './reward-binding.js?v=20261023-reward-min-zero-v1';
@@ -166,10 +166,11 @@ async function submitAuth(ev){ev.preventDefault();const b=$('authSubmit');try{
   await initialize();if(!state.user)throw Error('not_authenticated');toast(signup?'欢迎加入 Yetipsy Play ✳':'欢迎回来 ✳');
    if(signup){state.referralDraft='';const next=new URL(location.href);next.searchParams.delete('invite');next.searchParams.delete('invite_token');history.replaceState(null,'',next.search?next.href:new URL('./',location.href).href);}
    loadMyLoyalty().catch(()=>{});
-   if(state.pendingLucky){const claim=state.pendingLucky;state.pendingLucky=null;try{await luckyBox.claimPending(claim);}catch(e){toast(errorText(e),true);}}
+   const hadLucky=!!state.pendingLucky;if(state.pendingLucky){const claim=state.pendingLucky;state.pendingLucky=null;try{await luckyBox.claimPending(claim);}catch(e){toast(errorText(e),true);}}
    const binding=pendingBinding();
    if(binding){try{await resumePendingBinding();}catch(e){showBindingRecovery(binding,e);}}
    else if(state.pendingClaim){const claim=state.pendingClaim;state.pendingClaim=null;try{await (['claim','bundle','freeflow'].includes(claim.kind)?previewClaim(claim.token,claim.kind):redeemScanValue(claim.token,claim.kind));}catch(e){toast(errorText(e),true);}}
+   else if(!hadLucky&&!signup)await enterVisit();
 
  });
 }catch(err){if(err.code==='already_registered'){changeAuthMode('login');$('authError').textContent=bindingCopy('号码已注册，请用原 PIN 登录；待绑定资格会继续保留。','This number is registered. Sign in with its PIN; your pending link is still saved.');renderBindingNotice();}else $('authError').textContent=errorText(err);}}
@@ -883,6 +884,13 @@ function bindEvents(){
  $('ownerOpenPrizes').onclick=()=>prizeBoard().catch(e=>toast(errorText(e),true));
  $('reloadInsights').onclick=e=>pending(e.currentTarget,loadInsights).catch(()=>{});$('staffAccessGrant').onclick=e=>pending(e.currentTarget,grantStaff).catch(()=>{});
 }
+// Only on a plain arrival. QR destinations, explicit navigation and incomplete claims always win.
+async function enterVisit(){
+ if(!state.user||state.view!=='home'||location.search||location.hash||pendingBinding()||state.pendingClaim||state.pendingLucky||!$('sheetBackdrop').classList.contains('hide'))return
+ const button=$('homeFreeflow')
+ if(button.hidden||!button.classList.contains('ready')||!['menu','queue'].includes(button.dataset.flow))return
+ try{await customerFreeflow.open(button.dataset.flow)}catch(e){await closeSheet();toast(errorText(e),true)}
+}
 async function boot(){serviceBell=createServiceBellClient({db,getUser:()=>state.user});i18n.apply();setupPwa();setupPwa();luckyBox=createLuckyBox({db,showSheet,sheetHtml,getUser:()=>state.user,notify:(e,b)=>toast(errorText(e),b),stripLink,onClaimed:()=>loadMyLoyalty(),onOpenShop:()=>openPointsShop().catch(e=>toast(errorText(e),true)),onNeedLogin:async claim=>{state.pendingLucky=claim;await closeSheet();shell(false);changeAuthMode('phone');$('authError').textContent='开箱成功！请登录或注册，领取刚刚抽中的积分。';window.scrollTo(0,0);}});bindEvents();homeCarousel=createHomeCarousel({db,root:$('homeCarousel')});customerStoreBox=createCustomerStoreBox({db,root:$('customerStoreBoxRoot'),getUser:()=>state.user,showSheet,sheetHtml,closeSheet,navigate,toast:(message,bad)=>toast(errorText(message),bad),stripLink,t:tr,getLocale:()=>i18n.locale});customerFreeflow=createCustomerFreeflow({db,onImportLogin:()=>{state.pendingClaim={kind:'guest_import'};shell(false);changeAuthMode('phone');renderBindingNotice();},getLocale:()=>i18n.lang,setLocale:next=>i18n.set(next),getUser:()=>state.user,showSheet,sheetHtml,toast,closeSheet,onNeedLogin:token=>{state.pendingClaim=readBindingIntent(v2Session)||rememberBinding({kind:'freeflow',token});shell(false);changeAuthMode('phone');renderBindingNotice();},onGuestMode:enabled=>{document.body.classList.toggle('freeflow-guest-mode',enabled);$('guestFreeflowView')?.classList.toggle('hide',!enabled);if(!enabled&&!state.user){shell(false);changeAuthMode('phone');}}});customerFreeflow.mount();ambassadorClient=createAmbassadorClient({db,toast:(message,bad)=>toast(message,bad)});if(configured)homeCarousel.refresh().catch(()=>{});changeAuthMode('phone');initialiseOfferDates();setupBell();if(!configured){$('authError').textContent='配置缺失，请联系店主';shell(false);return;}
  const {data:{session}}=await db.auth.getSession();
  if(session){try{await initialize();}catch(e){console.error('Initialization:',e);toast('连接失败：'+errorText(e),true);}}else shell(false);
@@ -908,6 +916,7 @@ async function boot(){serviceBell=createServiceBellClient({db,getUser:()=>state.
   const kind=qs.has('claim')?'claim':qs.has('bundle')?'bundle':'gift';try{await previewClaim(qs.get(kind),kind);}catch(e){toast(errorText(e),true);}
  }
  if(!['reset','freeflow','freeflow_restore','bind','box','claim','bundle','gift'].some(k=>qs.has(k))&&pendingBinding()){const intent=pendingBinding();if(state.user){try{await resumePendingBinding();}catch(e){showBindingRecovery(intent,e);}}else if(intent.kind==='freeflow'&&intent.stage==='reserving'){try{await customerFreeflow.requestBind(intent.token);}catch(e){toast(errorText(e),true);}}else renderBindingNotice();}
+ if(session&&!waitingBinding&&qs.size===0)await enterVisit();
  if(resumedGuest&&!state.user&&(qs.size===0||waitingBinding?.kind==='freeflow'&&waitingBinding.stage==='reserved'&&qs.get('freeflow')===waitingBinding.token))await customerFreeflow.open();
 }
 boot().catch(e=>{window.YT_CLIENT_READY='failed';console.error('Boot:',e);shell(false);$('authError').textContent='系统暂时无法启动：'+errorText(e);});

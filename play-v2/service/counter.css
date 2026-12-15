@@ -1,0 +1,89 @@
+body[data-workspace=create]{background:#eeeae1}
+#tab-create{--ink:#12382f;--stroke:#d9dace;--paper:#fffdf7;--fog:#eeeee5;--action:#195944;--hint:#4e655c}
+#ticketStrip{margin:0 0 12px;display:grid;gap:8px;color:var(--ink)}
+#ticketBar,#dueLane,#ticketList,#dueList{display:flex;align-items:center;gap:8px;min-width:0}
+#ticketBar,#dueLane{padding:0 2px}
+#ticketList,#dueList{overflow:auto;flex:1;scrollbar-width:thin;overscroll-behavior-inline:contain}
+#ticketStrip button{border:1px solid #c7cbbf;background:var(--paper);color:var(--ink);padding:8px 14px;min-height:44px;font-size:14px;border-radius:11px;display:flex;align-items:center;gap:10px;flex:none;box-shadow:none}
+#ticketStrip [hidden]{display:none!important}
+#ticketStrip .ticketLabel,#ticketStrip #seeAllDue{min-width:76px;font-size:13px;font-weight:700;text-align:left}
+#ticketStrip #seeAllDue{background:none;padding:0;border:0;color:#89401b}
+#ticketStrip .ticket[aria-pressed=true]{color:#fffaeb;background:var(--ink);border-color:var(--ink)}
+#ticketStrip small{color:inherit;font-size:12px;opacity:.85}
+#ticketStrip .openBill{font-size:13px;min-height:38px;background:#fff3de;border-color:#e1c397;color:#733a14}
+#ticketStrip #newTicket{font-weight:800;border:1px dashed #678275;background:#f9fbf5}
+#ticketStrip #newTicket:disabled{opacity:.6}
+#tab-create #currentTicket{max-width:210px;overflow-wrap:anywhere}
+#dashboard #tab-create .pos-catalog-panel{background:transparent;box-shadow:none;border:0;color:var(--ink);padding:0 4px 0 0}
+#tab-create .pos-shop-heading{margin:0 0 12px;gap:8px}
+#tab-create .pos-shop-heading :is(.kicker,.pos-scan-shortcut svg){display:none}
+#tab-create .pos-shop-heading h2{font-size:23px;color:var(--ink);font-weight:800}
+#tab-create .pos-shop-heading button{min-height:44px;border-radius:12px;font-weight:700;padding:9px 16px}
+#tab-create #posScanPass{background:var(--ink);color:#fcf3d6;border:1px solid var(--ink)}
+#tab-create #quickFlow{background:#f7d498;color:#3c321c;border:0}
+#dashboard #tab-create .filters{background:#eeeae1;padding-top:2px;box-shadow:none}
+#tab-create #searchProduct{background:#fffef9;color:var(--ink);border:1px solid #d7d7c9;border-radius:12px;min-height:48px}
+#tab-create #searchProduct::placeholder{color:var(--hint)}
+#dashboard #tab-create :is(.pos-category-rail,.pos-category-rail>*:not(button),.pos-catalog-caption,#recentV2){color:var(--hint);background:transparent}
+#dashboard #tab-create :is(.pos-category-rail button,#recentV2 button,#posSearchClear){border:1px solid #ccd0c4;background:#faf8ee;color:var(--ink);font-size:14px;border-radius:11px}
+#dashboard #tab-create .pos-category-rail :is(button.active,button[aria-pressed=true]){background:var(--ink);color:#ffedc8;border-color:var(--ink)}
+#tab-create #catalog{gap:10px;align-content:start}
+#tab-create #catalog .empty{color:var(--ink)}
+#catalog .stockItem{min-width:0;position:relative;display:flex}
+#dashboard #tab-create #catalog .product{width:100%;height:100%;background:var(--paper);color:var(--ink);border-radius:15px;border:1px solid #deded3;min-height:129px;padding:13px;box-shadow:0 2px 1px #192b2105;gap:7px}
+#dashboard #tab-create #catalog .product.is-selected{background:#e1f0df;outline:2px solid #246a4c;outline-offset:-2px}
+#dashboard #tab-create #catalog .product:active{background:#f9deaa;transform:translateY(1px)}
+#tab-create #catalog .product :is(strong,b,small){color:var(--ink);overflow-wrap:anywhere}
+#tab-create #catalog .product strong{font-size:clamp(16px,1.28vw,20px);line-height:1.22;text-align:left;display:block}
+#tab-create #catalog .product small{color:var(--hint);font-size:11px}
+#tab-create #catalog .product b{font-size:15px;font-variant-numeric:tabular-nums}
+#tab-create #catalog .product em{height:32px;width:32px;display:grid;place-items:center;background:#e5ecdf;color:var(--ink);border-radius:10px}
+#tab-create #catalog .is-selected em{background:var(--action);color:white}
+#tab-create #catalog .is-selected .pos-product-top{padding-right:34px}
+#tab-create #catalog .is-selected small{display:none}
+#tab-create #catalog .pos-product-selected{background:var(--action);color:#fffdf1;font-size:13px;padding:4px 9px;border-radius:8px}
+#tab-create #catalog .takeOne{position:absolute;top:5px;right:5px;font-size:24px;border:none;line-height:1;background:#fffdf5;color:var(--ink);width:40px;height:40px;border-radius:11px;min-height:0;padding:0}
+#tab-create #catalog .takeOne[hidden]{display:none!important}
+#tab-create #checkoutDrawer{background:#12352e;color:#fffdf4;border:0;border-radius:19px}
+#tab-create #checkoutDrawer .pos-checkout-actions{background:#12352e}
+#tab-create #checkoutDrawer #createOrderBtn{background:#ffda9c;color:#1c362d;font-weight:750;border-radius:13px;min-height:56px}
+#tab-create #checkoutDrawer .pos-cart-items .empty{color:#d0dfd6;padding:17px;text-align:center;border:1px dashed #5d7867;border-radius:14px}
+#tab-create .order-meta-grid{gap:9px}
+#tab-create .pos-cart-section-head{display:none}
+#dashboard #backToLive{margin-bottom:12px}
+#tab-shift .shiftTitle h1{white-space:nowrap}
+@media(min-width:1000px){#tab-create .two-column{grid-template-columns:minmax(0,1fr) minmax(355px,31%);gap:18px}
+#dashboard #tab-create #catalog{grid-template-columns:repeat(auto-fill,minmax(157px,1fr))}
+body[data-workspace=create] #orderCartOverlay{justify-content:flex-end;align-items:stretch;padding:0;background:#10251c77;backdrop-filter:none}
+body[data-workspace=create] #orderCartOverlay .order-cart-dialog{width:clamp(480px,44vw,760px);height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:22px 0 0 22px}}
+@media(max-width:700px){
+#ticketStrip{gap:4px;margin-bottom:9px}
+#ticketStrip .ticketLabel{display:none}
+#ticketStrip button{padding:7px 10px;gap:7px}
+#ticketStrip #seeAllDue{min-width:45px}
+#dashboard #tab-create .pos-catalog-panel{padding:0}
+#dashboard #tab-create .pos-shop-heading{display:flex;align-items:center;margin:0 0 6px}
+#tab-create .pos-shop-heading>div{flex:1}
+#tab-create .pos-shop-heading button{font-size:13px;padding:7px 12px}
+#tab-create #checkoutDrawer{border-radius:20px 20px 0 0}
+#dashboard #tab-create #catalog .product{padding:11px;min-height:125px}
+#dashboard #tab-create #catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+}
+#dashboard #tab-create #searchProduct{background:#fffdf7;color:var(--ink);border-color:#bcc8ba}
+#dashboard #tab-create #catalog button.product .pos-product-bottom b{color:#204738;font-size:15px}
+#dashboard #tab-create #catalog button.product .pos-product-top small{color:#526951}
+#dashboard #tab-create #catalog button.product .pos-product-bottom em{background:#e1ecdc}
+#dashboard #tab-create #catalog button.is-selected .pos-product-bottom em{color:white;background:#215442}
+#dashboard #tab-create #categoryProductButtons button[aria-pressed=true]{background:#234b3a;color:#fff9df;border-color:#234b3a}
+@media(min-width:1000px){
+ #dashboard #tab-create #checkoutDrawer{position:sticky;top:76px;max-height:calc(100dvh - 178px);overflow-y:auto;scrollbar-width:thin;scroll-padding-bottom:100px}
+ #dashboard #tab-create:has(#dueLane:not([hidden])) #checkoutDrawer{max-height:calc(100dvh - 223px)}
+ #dashboard #tab-create #checkoutDrawer .pos-checkout-actions{position:sticky;bottom:0;z-index:4;background:#12352e;box-shadow:0 -6px 9px #12352e}
+}
+#receiptNext:empty{display:none}
+#receiptNext button{background:#f5deaa;color:#12352e;min-height:44px}
+#ticketList b,#dueList b{max-width:145px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(min-width:1000px){
+ #dashboard #tab-create #checkoutDrawer{padding-bottom:0}
+ #dashboard #tab-create #checkoutDrawer .pos-checkout-actions{margin-bottom:0;padding-bottom:14px}
+}

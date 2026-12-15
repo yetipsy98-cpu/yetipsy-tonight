@@ -14,7 +14,7 @@ const paths={shift:'M3 3h18v18H3zM3 11h18M11 11v10',
 }
 function icon(name){return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[name]||paths.admin)+'"/></svg>'}
 export function drawNav(nav,tabs,show,limited,cashier){
- const order=['shift','create','orders','freeflow','unpaid','admin','bell','benefits','storebox','custompricing','ambassador']
+ const order=['create','shift','orders','unpaid','freeflow','admin','bell','benefits','storebox','custompricing','ambassador']
  if(!limited&&cashier)tabs.push(['unpaid','挂单'])
  if(!limited)tabs.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]))
  const more=document.createElement('button')
@@ -22,7 +22,7 @@ export function drawNav(nav,tabs,show,limited,cashier){
  nav.replaceChildren()
  tabs.forEach(([key,name],i)=>{
  const b=document.createElement('button');b.type='button';b.dataset.tab=key
- b.innerHTML=icon(key)+'<span>'+(key==='orders'?'出品 / 订单':key==='freeflow'?'畅饮管理':name)+'</span>'
+ b.innerHTML=icon(key)+'<span>'+(key==='orders'?'出品 / 订单':name)+'</span>'
  if(i>=4)b.className='extraNav'
  b.onclick=()=>{close();show(key)}
  nav.append(b)
