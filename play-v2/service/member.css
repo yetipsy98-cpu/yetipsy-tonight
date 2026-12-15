@@ -1,0 +1,51 @@
+:root{--paper:#f2eee4;--pine:#143a30;--toast:#f4cb8e}
+body:has(#homePage:not(.hide)):has(#mainView:not(.hide)),body:has(#authView:not(.hide)){background:var(--paper)!important}
+#appShell:has(#mainView:not(.hide) #homePage:not(.hide)),#appShell:has(#authView:not(.hide)){background:var(--paper);color:var(--pine)}
+#appShell .topbar{background:#112f27;border-radius:0 0 18px 18px;padding:14px 18px}
+#appShell #homePage:not(.hide){display:flex;flex-direction:column;gap:12px;color:var(--pine)}
+#appShell #homePage .home-greeting :is(h1,p,.overline){color:var(--pine)}
+#appShell #homePage .home-greeting .greeting-symbol{color:#b96d36}
+#appShell #homePage .home-game-actions{display:flex;flex-direction:column;gap:0;margin:0;background:#fffdf6;overflow:hidden;border:1px solid #dcd9ca;border-radius:20px}
+#homePage .memberPass{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:15px 8px;padding:20px;background:radial-gradient(circle at 117% 130%,transparent 0 45%,#ecdbb311 45% 51%,transparent 51% 56%,#eeddb510 56% 62%,transparent 62%),var(--pine);color:#fff5db;border-radius:18px}
+.passIdentity{display:grid;gap:5px;min-width:0}.passIdentity span{font-size:10px;letter-spacing:.14em;color:var(--toast);font-weight:650}.passIdentity b{font:600 23px/1.25 Georgia,serif;overflow-wrap:anywhere}
+#clubPoints{font-size:15px;color:#ffebc4;border:0;background:none;font-weight:700;padding:10px 0 10px 6px}
+#clubPoints:after{content:" ↗";font-size:13px}
+#appShell #homePage .memberPass #heroScan{grid-column:1/-1;display:block;min-height:47px;text-align:center;width:100%;font-size:16px;padding:11px;background:#fbe4b4;border:0;border-radius:11px;color:var(--pine);font-weight:750}
+#homePage .passLinks{display:flex;padding:5px 0}.passLinks button{background:none;font-size:14px;flex:1;color:var(--pine);border:none;font-weight:650;min-height:42px}.passLinks button+button{border-left:1px solid #dedecf}
+#appShell #homePage #homeFreeflow.ready:not([hidden]){order:-6;display:block;margin:0;padding:18px 19px;background:#fffcf2;box-shadow:0 4px 12px #10201708;border:1px solid #d3d0c1;color:var(--pine);text-align:left;border-radius:20px;overflow:hidden}
+#appShell #homePage #homeFreeflow[hidden]{display:none!important}
+#homeFreeflow .liveLine,#homeFreeflow .liveAction{display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+#homeFreeflow .liveLine b{font-size:16px;min-width:62px}#homeFreeflow .liveLine b:before{content:'';display:inline-block;width:8px;height:8px;background:#469059;border-radius:50%;margin:0 8px 2px 0}
+#homeFreeflow .liveLine span{font-weight:600;font-size:12px;color:#82511f;text-align:right}
+#appShell #homePage #homeFreeflow strong{display:block;font-size:25px;line-height:1.27;letter-spacing:-.03em;margin-top:20px;overflow-wrap:anywhere}
+#appShell #homePage #homeFreeflow small{font-size:14px;margin:4px 0 15px}
+#homeFreeflow .liveAction{border-top:1px dashed #cbc6b0;padding-top:13px}
+#homeFreeflow .liveAction>span{display:flex;flex-wrap:wrap;gap:4px 11px;font-weight:600;font-size:13px}
+#homeFreeflow .liveAction b{flex:none;border-radius:11px;font-size:15px;background:var(--pine);color:#fffbec;padding:12px 15px}
+#homeFreeflow .liveAction b:after{content:' →'}
+#appShell #homePage :is(#homeRewardClaim,.home-shortcuts button,#homeLeaderboard){background:#fffcf4;color:var(--pine);border-color:#dcd9ca;margin:0}
+#appShell #homePage :is(.home-shortcuts button,#homeRewardClaim,#homeLeaderboard) :is(small,strong,.shortcut-arrow){color:var(--pine)}
+#appShell #homePage .home-shortcuts{margin:0;gap:10px}
+#appShell #homePage .home-shortcuts button{padding:12px;gap:8px}
+#appShell #homePage .home-shortcuts button .shortcut-arrow{display:none}
+#appShell #homePage .home-shortcuts button small{font-size:10px}
+#appShell #homePage .home-carousel{margin:0}
+#appShell #homePage .home-carousel :is(.home-ad-count,.home-ad-arrows button){color:var(--pine)}
+#appShell #authView{position:relative;padding-top:38px;color:var(--pine)}
+#appShell #authView :is(.overline,.auth-copy,h1,h1 em){color:var(--pine)}
+#authView .clubArt{position:absolute;right:0;top:31px;width:min(25%,114px);color:#955828;transform:rotate(9deg);pointer-events:none}
+#appShell #authView h1{max-width:75%;font-weight:700;line-height:1.18}
+#appShell #authView .auth-card{background:#fffdf5;box-shadow:0 9px 30px #2619000a;border:1px solid #dedaca;border-radius:22px}
+#appShell #authView>.text-cta,#appShell #authView>.linkbutton{color:var(--pine)}
+#appShell #authView>.button{background:var(--pine);color:#fcf2dc}
+#freeflowCustomer .listMode{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:10px;color:#e4e9dd}
+.listMode button{background:none;font:inherit;color:inherit;min-height:38px;padding:7px 12px;border:1px solid #648275;border-radius:10px}
+.listMode button[aria-pressed=true]{background:#fcdb9d;color:#15352c}
+.listMode button[aria-pressed=true]:before{content:"✓ "}
+#freeflowCustomer .ff-menu-grid [data-ff-select][hidden]{display:none!important}
+@media(max-width:360px){#homePage .memberPass{padding:15px}#appShell #homePage .home-shortcuts button{padding:10px 7px}#homePage .shortcut-icon{display:none}#homeFreeflow .liveAction>span{flex-direction:column}#appShell #authView h1{font-size:29px}}
+#appShell #homePage:not(:has(.ready:not([hidden]))) .memberPass #heroScan{min-height:48px}
+#appShell #homePage .home-ad-default h2{color:#fff2ce}
+#appShell #homePage .home-ad-controls :is(.ad-position,button){color:var(--pine);border-color:#acb7ac}
+#appShell #homePage .home-ad-controls .ad-dots button{background:#aec1b3}
+#appShell #homePage .home-ad-controls .ad-dots button.active{background:var(--pine)}

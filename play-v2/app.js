@@ -1,8 +1,9 @@
+import {clubCard} from './service/member.mjs?v=1';
 import {readBindingIntent,saveBindingIntent,clearBindingIntent} from './binding-intent.mjs?v=20261126-binding-continuation-v43';
 import {hasPendingGuestImport,readGuestCredential} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {createServiceBellClient} from './service-bell-client.mjs?v=20261111-history-entry-fix-v13';
 import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20261111-history-entry-fix-v13';
-import {createCustomerFreeflow} from './customer-freeflow.js?v=20261215-shift-3';
+import {createCustomerFreeflow} from './customer-freeflow.js?v=20261215-floor-1';
 import {createLuckyBox} from './lucky-box.js?v=20261013-lucky-v2';
 import {buildRewardStacks,rewardAvailability,rewardWindow} from './reward-stacks.js?v=20261009-rewards-v6-2';
 import {createRewardBindingEditor,isBoundReward} from './reward-binding.js?v=20261023-reward-min-zero-v1';
@@ -173,7 +174,7 @@ async function submitAuth(ev){ev.preventDefault();const b=$('authSubmit');try{
  });
 }catch(err){if(err.code==='already_registered'){changeAuthMode('login');$('authError').textContent=bindingCopy('号码已注册，请用原 PIN 登录；待绑定资格会继续保留。','This number is registered. Sign in with its PIN; your pending link is still saved.');renderBindingNotice();}else $('authError').textContent=errorText(err);}}
 async function initialize(){if(!db)return;const {data:{user},error}=await db.auth.getUser();if(error&&!/Auth session missing/i.test(error.message||''))throw error;state.user=user||null;if(user)customerFreeflow?.hideGuestView();
- if(!user){state.role=null;state.profile=null;state.wallet=[];state.passes=[];customerStoreBox?.clear();customerFreeflow?.clear();shell(false);return;}
+ if(!user){state.role=null;state.profile=null;state.loyalty=null;state.wallet=[];state.passes=[];customerStoreBox?.clear();customerFreeflow?.clear();shell(false);return;}
  state.role=null;state.profile=null;const [role,profile]=await Promise.allSettled([
  db.from('staff_roles').select('role').eq('user_id',user.id).eq('active',true).maybeSingle(),
  db.from('profiles').select('id,display_name,phone').eq('id',user.id).maybeSingle()
@@ -185,7 +186,8 @@ async function initialize(){if(!db)return;const {data:{user},error}=await db.aut
  if(new URL(location.href).searchParams.has('redeem')&&isStaff()){openWorkspace('staff');$('staffRedeemInput').value=new URL(location.href).searchParams.get('redeem');showStaffRedeem();}
 }
 function drawProfile(){const p=state.profile||{};$('profileName').textContent=p.display_name||'Yetipsy Member';$('profilePhone').textContent=p.phone||'PLAY CLUB MEMBER';$('profileLevel').textContent=isOwner()?'OWNER MEMBER':isStaff()?'STAFF MEMBER':'PLAY CLUB MEMBER';}
-function updateHome(){const valid=state.passes.filter(p=>p.status==='claimed'&&millis(p.expires_at)>Date.now());$('openExistingPass').classList.toggle('hide',!valid.length);$('openExistingPass').textContent=tr('games_count',{count:valid.length});$('homeGreetingSub').textContent=state.profile?.display_name?tr('greeting_name',{name:state.profile.display_name}):tr('home_sub');}
+function refreshClub(){clubCard(state,i18n.lang,buildRewardStacks(state.wallet))}
+function updateHome(){refreshClub();const valid=state.passes.filter(p=>p.status==='claimed'&&millis(p.expires_at)>Date.now());$('openExistingPass').classList.toggle('hide',!valid.length);$('openExistingPass').textContent=tr('games_count',{count:valid.length});$('homeGreetingSub').textContent=state.profile?.display_name?tr('greeting_name',{name:state.profile.display_name}):tr('home_sub');}
 async function refreshPasses(){if(!state.user)return;const actor=state.user.id;const rows=unpack(await db.rpc('yt_my_game_passes'));if(state.user?.id!==actor)return;state.passes=rows||[];updateHome();}
 async function loadGames(){state.games=unpack(await db.from('games').select('id,slug,title,mode,active,choice_count,fortune_texts').eq('active',true).order('slug'));}
 async function wallet(silent=false){
@@ -210,7 +212,7 @@ function renderRewardStack(stack,recommended=false,archive=false){
  if(stack.ready.length){const use=document.createElement('button');use.type='button';use.className='button button-outline';use.textContent=tr(stack.ready.length>1?'use_first':'use_code');use.onclick=()=>pending(use,()=>useNextReward(stack.key)).catch(()=>{});actions.append(use);}
  const detail=document.createElement('button');detail.type='button';detail.className='reward-detail-button';detail.textContent=stack.items.length>1?tr('view_count',{count:stack.items.length}):tr('details');detail.onclick=()=>showRewardStackDetails(stack.key,archive);actions.append(detail);card.append(actions);return card;
 }
-function renderWallet(){
+function renderWallet(){refreshClub();
  const root=$('walletItems');root.replaceChildren();const stacks=buildRewardStacks(state.wallet);
  if(!state.wallet.length){root.innerHTML='<div class="empty-state"><span class="empty-symbol">✦</span>'+esc(tr('empty_wallet'))+'</div>';return;}
  for(const [i,stack] of stacks.live.entries())root.append(renderRewardStack(stack,i===0&&!!stack.ready.length));
@@ -660,7 +662,7 @@ async function loadMyLoyalty(){
  try{const actor=state.user.id;const result=unpack(await db.rpc('yt_loyalty_member_summary'));if(state.user?.id!==actor)return;state.loyalty=result;renderMyLoyalty();}
  catch(e){console.warn('Loyalty temporarily unavailable:',errorText(e));}
 }
-function renderMyLoyalty(){
+function renderMyLoyalty(){refreshClub();
  const l=state.loyalty;if(!l)return;
  const cards=['ytLoyaltyWallet'];
  for(const id of cards){const target=$(id);if(!target)continue;target.classList.remove('hide');target.replaceChildren();
@@ -855,6 +857,9 @@ function bindEvents(){
  $('togglePin').onclick=()=>{const field=$('pin');field.type=field.type==='password'?'text':'password';$('togglePin').textContent=field.type==='password'?'显示':'隐藏';};
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>navigate(b.dataset.page);
  $('homeRewardClaim').onclick=openRewardClaim;$('authRewardClaim').onclick=openRewardClaim;
+ $('clubStore').onclick=()=>navigate('storebox');
+ $('clubRecord').onclick=()=>$('accountFreeflowHistory').click();
+ $('clubPoints').onclick=()=>state.loyalty?openPointsShop().catch(e=>toast(errorText(e),true)):navigate('wallet');
  $('heroScan').onclick=()=>showMemberCode().catch(e=>toast(errorText(e),true));$('accountChangePin').onclick=()=>changeMyPin().catch(e=>toast(errorText(e),true));$('privacyNotice').onclick=()=>{showSheet('会员资料使用说明','YETIPSY PLAY');sheetHtml('<div class="sheet-content"><p>手机号、昵称、生日与会员记录仅用于账户、会员福利、奖励和到店服务。</p><p>如需更正或删除资料，请联系 Yetipsy。</p></div>');};$('openExistingPass').onclick=()=>existingGamePass().catch(e=>toast(errorText(e),true));
  $('homePrizes').onclick=()=>prizeBoard().catch(e=>toast(errorText(e),true));$('accountPrizes').onclick=()=>prizeBoard().catch(e=>toast(errorText(e),true));$('publicBoardFromAuth').onclick=()=>prizeBoard().catch(e=>toast(errorText(e),true));
  $('homeLeaderboard').onclick=()=>showLeaderboard().catch(e=>toast(errorText(e),true));$('accountLeaderboard').onclick=()=>showLeaderboard().catch(e=>toast(errorText(e),true));$('accountRecords').onclick=()=>showMyRecords().catch(e=>toast(errorText(e),true));$('homeWallet').onclick=()=>navigate('wallet');$('walletRefresh').onclick=()=>wallet().catch(e=>toast(errorText(e),true));$('accountScan').onclick=()=>openScanner('claim');let customButton=$('accountCustom');if(!customButton){customButton=document.createElement('button');customButton.id='accountCustom';customButton.type='button';customButton.innerHTML='<span>◇</span><b>我的订制 · MY CUSTOM</b><i>↗</i>';const actions=$('accountPage')?.querySelector('.account-actions');if(actions)actions.insertBefore(customButton,$('signOut'));}customButton.onclick=()=>loadMyCustom().catch(e=>toast(errorText(e),true));

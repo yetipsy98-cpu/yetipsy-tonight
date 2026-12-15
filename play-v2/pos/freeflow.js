@@ -19,7 +19,7 @@ export function createFreeflowWork({db,isUnpaid=()=>false,isOwner,isCashier,getB
  async function stopScan(){const s=scanner;scanner=null;if(s){try{await s.stop();}catch{}try{await s.clear();}catch{}}}
  function clear(){supply.clear();queueRefreshGate.clear();releaseGroupScroll();independent.clear();closeBinding();epoch++;loading=false;processing=false;seen=null;activeGroup=null;groupFilter='all';needsBind=false;groupSearch='';stopCode();stopScan();overlay?.remove();overlay=null;queueRoot?.replaceChildren();onQueueChange([]);}
  async function close(){releaseGroupScroll();const current=overlay;overlay=null;stopCode();await stopScan();current?.remove();}
- async function open(orderId=null,workspace=null){await close();selectedOrder=orderId;activeGroup=null;groupFilter='all';needsBind=false;groupSearch='';day=getBusinessDay();view='groups';overlay=document.createElement('section');overlay.className=workspace?'ff-manager ff-workspace':'ff-manager';if(!workspace){overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');}overlay.dataset.embedded=workspace?'true':'false';overlay.setAttribute('aria-label','FreeFlow 管理');(workspace||document.body).append(overlay);await render();}
+ async function open(orderId=null,workspace=null,selected=null){await close();selectedOrder=orderId;activeGroup=selected?.id||null;groupFilter='all';needsBind=false;groupSearch='';day=selected?.day||getBusinessDay();view='groups';overlay=document.createElement('section');overlay.className=workspace?'ff-manager ff-workspace':'ff-manager';if(!workspace){overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');}overlay.dataset.embedded=workspace?'true':'false';overlay.setAttribute('aria-label','FreeFlow 管理');(workspace||document.body).append(overlay);await render();}
  async function render(){if(!overlay)return;stopCode();await stopScan();const el=overlay;if(!el.querySelector('.ff-shell'))el.innerHTML=`<div class="ff-shell"><div class="ff-card-head"><div><p class="kicker">FREEFLOW</p><h2>畅饮管理</h2></div><button type="button" class="quiet" id="ffClose">${el.dataset.embedded==='true'?'刷新':'关闭'}</button></div><p class="ff-work-subtitle">点桌号查看本组详情。</p><p id="ffError" role="status"></p><div id="ffBody">正在读取…</div></div>`;
  el.querySelector('#ffClose').onclick=guard(()=>el.dataset.embedded==='true'?render():close());
  if(view==='menus')await menus(el);else await groups(el);
@@ -174,6 +174,7 @@ export function createFreeflowWork({db,isUnpaid=()=>false,isOwner,isCashier,getB
    host.querySelector('[data-bind-check]').onclick=()=>visible();
   }
   if(await qrLibrary()){if(!isOpen())return;new window.QRCode(host.querySelector('#ffBindQr'),{text:url.href,width:220,height:220});}
+  else if(isOpen()){host.querySelector("#ffBindQr").textContent="绑定码加载失败，请复制绑定链接或改扫会员码。"}
   if(!isOpen())return;
   host.querySelector('#ffCopyLink').onclick=guard(async()=>{await navigator.clipboard.writeText(url.href);notice('绑定链接已复制');});
   host.querySelector('#ffRotateCode').onclick=guard(()=>showCode(id,host,kind));
@@ -185,7 +186,7 @@ export function createFreeflowWork({db,isUnpaid=()=>false,isOwner,isCashier,getB
  try{if(!window.Html5Qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=no;document.head.append(s);});if(!host.isConnected)return;scanner=new window.Html5Qrcode('ffMemberCamera');await scanner.start({facingMode:'environment'},{fps:8,qrbox:200},submit);}catch{notice('相机不可用，可粘贴动态会员码绑定。',true);}
  }
  function mount(){if(!queueRoot){queueRoot=document.createElement('div');queueRoot.className='kds-list';queueRoot.id='freeflowKdsQueue';document.getElementById('kdsBoard')?.prepend(queueRoot);}}
- async function loadWorkspace(root,orderId=null){await open(orderId,root);}
+ async function loadWorkspace(root,orderId=null,selected=null){await open(orderId,root,selected);}
  async function loadSettings(root){if(!isOwner())throw Error('owner_only');root.innerHTML=`<div class="ff-manager ff-settings"><div class="ff-shell"><div class="ff-settings-intro"><span>FREEFLOW</span><p>套餐管价格与人数，菜单管酒款与时段。</p></div><nav class="ff-settings-tabs" aria-label="FreeFlow 设置分类"><button type="button" data-ff-settings-tab="packages"><strong>套餐</strong><small>价格 · 人数 · 绑定菜单</small></button><button type="button" data-ff-settings-tab="menus"><strong>菜单与时段</strong><small>酒款 · 供应时间</small></button></nav><section data-ff-settings-page="packages" class="ff-package-settings"></section><section data-ff-settings-page="menus"><div id="ffBody">正在读取…</div></section></div></div>`;const host=root.querySelector('[data-ff-settings-page="packages"]');const select=tab=>{settingsTab=tab;root.querySelectorAll('[data-ff-settings-page]').forEach(p=>p.hidden=p.dataset.ffSettingsPage!==tab);root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ffSettingsTab===tab));};root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.onclick=()=>select(b.dataset.ffSettingsTab));select(settingsTab);await Promise.all([menus(root,()=>loadSettings(root)),independent.renderPackages(host)]);}
 
  async function processKds(button,action){if(!isCashier()||processing||button.disabled)return;const version=epoch;processing=true;queueRoot?.querySelectorAll('button').forEach(b=>b.disabled=true);let accepted=false;
@@ -202,5 +203,5 @@ export function createFreeflowWork({db,isUnpaid=()=>false,isOwner,isCashier,getB
  }finally{if(version===epoch)loading=false;}}
  async function refreshWorkspace(){if(overlay?.dataset.embedded==='true'&&!activeGroup&&!overlay.querySelector('#ffOpenDetails[open]')&&!overlay.contains(document.activeElement))await render();}
  document.body.addEventListener('click',e=>{const b=e.target.closest('[data-freeflow-order]');if(b)guard(()=>openOrderBinding(b.dataset.freeflowOrder))({currentTarget:b});const bill=e.target.closest('[data-freeflow-collect]');if(bill)guard(()=>openBilling(bill.dataset.freeflowCollect))({currentTarget:bill});});
- return {mount,open,poll,clear,refreshWorkspace,loadWorkspace,loadSettings,openOrderBinding,openBilling,selectMenu,pause:close};
+ return {inlineCode:async(id,host,scan,done)=>{await stopScan();if(!host?.isConnected)return;return scan?scanMember(id,host,done):showCode(id,host)},inlineClose:()=>{stopCode();stopScan()},serviceOrder:id=>independent.openOrder(id),mount,open,poll,clear,refreshWorkspace,loadWorkspace,loadSettings,openOrderBinding,openBilling,selectMenu,pause:close};
 }
