@@ -10,7 +10,7 @@ DECLARE
  req uuid; prior jsonb; payload jsonb;
  delta numeric; discount numeric:=0; net numeric;
  matched_mode text; matched_series uuid; matched_product uuid;
- h record; offer jsonb;
+ offer jsonb;
 BEGIN
  IF p_actor IS NULL OR p_actor IS DISTINCT FROM auth.uid() OR NOT (private.yt_pos_work_cashier() OR private.yt_work_owner()) THEN RAISE EXCEPTION 'cashier_only'; END IF;
  IF p_action NOT IN ('upgrade_options','upgrade_quote','upgrade') THEN RAISE EXCEPTION 'invalid_freeflow_action'; END IF;
@@ -43,13 +43,13 @@ BEGIN
   OR nullif(p_data->>'expected_price_per_person','')::numeric IS DISTINCT FROM s.person_price) THEN RAISE EXCEPTION 'freeflow_pax_changed'; END IF;
  delta:=round((product.price_rm-s.person_price)*s.capacity,2);
  -- Carry only an existing percent reward whose recorded scope covers the target package series.
- SELECT coalesce(sum(round(delta*greatest(0,least(100,h.discount_value))/100,2)),0) INTO discount
- FROM public.yt_pos_reward_holds h
- WHERE h.order_id=o.id AND h.state IN ('ready','settled')
-  AND h.discount_type='percent'
-  AND (to_jsonb(h)->>'discount_scope'='all_eligible' OR h.state='settled')
-  AND ((h.rule_mode='series' AND nullif(to_jsonb(h)->>'scope_series_id','')::uuid=(SELECT series_id FROM public.yt_shop_products WHERE id=product.id))
-       OR (h.rule_mode='product' AND nullif(to_jsonb(h)->>'scope_product_id','')::uuid=product.id));
+ SELECT coalesce(sum(round(delta*greatest(0,least(100,hold_row.discount_value))/100,2)),0) INTO discount
+ FROM public.yt_pos_reward_holds hold_row
+ WHERE hold_row.order_id=o.id AND hold_row.state IN ('ready','settled')
+  AND hold_row.discount_type='percent'
+  AND (to_jsonb(hold_row)->>'discount_scope'='all_eligible' OR hold_row.state='settled')
+  AND ((hold_row.rule_mode='series' AND nullif(to_jsonb(hold_row)->>'scope_series_id','')::uuid=(SELECT series_id FROM public.yt_shop_products WHERE id=product.id))
+       OR (hold_row.rule_mode='product' AND nullif(to_jsonb(hold_row)->>'scope_product_id','')::uuid=product.id));
  IF to_regclass('public.yt_pos_reservations') IS NOT NULL THEN
   EXECUTE 'SELECT to_jsonb(r) FROM public.yt_pos_reservations r WHERE r.order_id=$1' INTO offer USING o.id;
   IF offer->>'offer_reward_id' IS NOT NULL AND offer->>'offer_redeemed_at' IS NOT NULL
