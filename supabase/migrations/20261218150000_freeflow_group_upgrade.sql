@@ -10,7 +10,7 @@ DECLARE
  req uuid; prior jsonb; payload jsonb;
  delta numeric; discount numeric:=0; net numeric;
  matched_mode text; matched_series uuid; matched_product uuid;
- h record; offer public.yt_pos_reservations%rowtype;
+ h record; offer jsonb;
 BEGIN
  IF p_actor IS NULL OR p_actor IS DISTINCT FROM auth.uid() OR NOT (private.yt_pos_work_cashier() OR private.yt_work_owner()) THEN RAISE EXCEPTION 'cashier_only'; END IF;
  IF p_action NOT IN ('upgrade_options','upgrade_quote','upgrade') THEN RAISE EXCEPTION 'invalid_freeflow_action'; END IF;
@@ -50,12 +50,14 @@ BEGIN
   AND (to_jsonb(h)->>'discount_scope'='all_eligible' OR h.state='settled')
   AND ((h.rule_mode='series' AND nullif(to_jsonb(h)->>'scope_series_id','')::uuid=(SELECT series_id FROM public.yt_shop_products WHERE id=product.id))
        OR (h.rule_mode='product' AND nullif(to_jsonb(h)->>'scope_product_id','')::uuid=product.id));
- SELECT * INTO offer FROM public.yt_pos_reservations WHERE order_id=o.id;
- IF FOUND AND offer.offer_reward_id IS NOT NULL AND offer.offer_redeemed_at IS NOT NULL
-  AND offer.offer_discount_type='percent'
-  AND ((offer.offer_mode='series' AND offer.offer_series_id=(SELECT series_id FROM public.yt_shop_products WHERE id=product.id))
-    OR (offer.offer_mode='product' AND offer.offer_product_id=product.id)) THEN
-  discount:=discount+round(delta*greatest(0,least(100,offer.offer_discount_value))/100,2);
+ IF to_regclass('public.yt_pos_reservations') IS NOT NULL THEN
+  EXECUTE 'SELECT to_jsonb(r) FROM public.yt_pos_reservations r WHERE r.order_id=$1' INTO offer USING o.id;
+  IF offer->>'offer_reward_id' IS NOT NULL AND offer->>'offer_redeemed_at' IS NOT NULL
+   AND offer->>'offer_discount_type'='percent'
+   AND ((offer->>'offer_mode'='series' AND nullif(offer->>'offer_series_id','')::uuid=(SELECT series_id FROM public.yt_shop_products WHERE id=product.id))
+     OR (offer->>'offer_mode'='product' AND nullif(offer->>'offer_product_id','')::uuid=product.id)) THEN
+   discount:=discount+round(delta*greatest(0,least(100,(offer->>'offer_discount_value')::numeric))/100,2);
+  END IF;
  END IF;
  discount:=least(delta,discount);net:=delta-discount;
  IF p_action='upgrade_quote' THEN
