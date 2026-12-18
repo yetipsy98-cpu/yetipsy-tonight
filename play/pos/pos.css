@@ -634,3 +634,6 @@ body.sheet-open{overflow:hidden}
 .backdate-payment-actions .quiet{border:1px solid #657267;background:transparent;color:#d9ddcf}
 .backdate-payment-actions .primary{border:1px solid #ddc27d;background:#ddc27d;color:#1c211b}
 @media(max-width:480px){.backdate-payment-dialog{padding:22px 18px}.backdate-payment-dialog h2{font-size:20px}.backdate-payment-actions{display:grid;grid-template-columns:1fr 1.5fr}}
+
+/* POS reservation workspace */
+.reservation-workspace{display:grid;gap:16px}.reservation-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.reservation-columns>.card{align-self:start}.reservation-workspace .card h3{margin-top:0}.reservation-qr-result,.reservation-detail{margin-top:14px;padding:16px;border:1px solid var(--line,#43564c);border-radius:14px;background:rgba(6,20,13,.35)}.reservation-qr{width:max-content;margin:12px auto;background:#fff;padding:8px;border-radius:8px}.reservation-qr-result code{overflow-wrap:anywhere}.reservation-late{padding:12px;border-left:3px solid #e19a70;background:rgba(185,91,57,.12);color:#ffd2be}.reservation-offer{color:#d8c184}.reservation-detail .action-row{flex-wrap:wrap}.reservation-detail .danger{margin-top:10px}.reservation-workspace .order-card{margin:10px 0}.reservation-approval-section{margin-top:14px}@media(max-width:760px){.reservation-columns{grid-template-columns:1fr}}

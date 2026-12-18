@@ -90,7 +90,7 @@ end $$;
 
 create or replace function private.yt_pos_aged_order_review(p_request uuid,p_approve boolean,p_note text default '') returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare r public.yt_pos_aged_order_requests%rowtype;o public.yt_member_orders%rowtype;note_text text:=btrim(coalesce(p_note,''));result jsonb;q jsonb;due numeric(12,2);
+declare r public.yt_pos_aged_order_requests%rowtype;o public.yt_member_orders%rowtype;note_text text:=btrim(coalesce(p_note,''));v_result jsonb;q jsonb;due numeric(12,2);
 begin
  if not private.yt_work_owner() then raise exception 'owner_only';end if;
  if p_request is null or p_approve is null or length(note_text) not between 2 and 300 then raise exception 'reason_required';end if;
@@ -111,21 +111,21 @@ begin
     perform set_config('app.yt_cash_tendered_rm',r.cash_tendered_rm::text,true);
     perform set_config('app.yt_cash_change_rm',r.cash_change_rm::text,true);
    end if;
-   result:=private.yt_pos_aged_resolve(o.id,'complete',r.reason,r.payment_method);
+   v_result:=private.yt_pos_aged_resolve(o.id,'complete',r.reason,r.payment_method);
    update public.yt_member_orders set paid_by=r.requester_id where id=o.id;
    update public.yt_pos_payment_entries set actor_id=r.requester_id
     where order_id=o.id and kind='sale' and received_at=(select paid_at from public.yt_member_orders where id=o.id);
   else
-   result:=private.yt_pos_aged_resolve(o.id,'cancel',r.reason,null);
+   v_result:=private.yt_pos_aged_resolve(o.id,'cancel',r.reason,null);
   end if;
-  update public.yt_pos_aged_order_requests set status='approved',reviewer_id=auth.uid(),review_note=note_text,reviewed_at=clock_timestamp(),result=result where id=r.id;
+  update public.yt_pos_aged_order_requests set status='approved',reviewer_id=auth.uid(),review_note=note_text,reviewed_at=clock_timestamp(),result=v_result where id=r.id;
  else
   update public.yt_pos_aged_order_requests set status='rejected',reviewer_id=auth.uid(),review_note=note_text,reviewed_at=clock_timestamp(),result=jsonb_build_object('ok',true,'status','rejected') where id=r.id;
  end if;
  insert into public.audit_logs(actor_id,action,entity_type,entity_id,metadata)
  values(auth.uid(),case when p_approve then 'pos.aged_order_approved' else 'pos.aged_order_rejected' end,'pos_order',o.id,
   jsonb_build_object('request_id',r.id,'request_action',r.request_action,'reason',r.reason,'review_note',note_text,'payment_method',r.payment_method,'payable_rm',r.payable_rm));
- return jsonb_build_object('ok',true,'request_id',r.id,'order_id',o.id,'status',case when p_approve then 'approved' else 'rejected' end,'result',result);
+ return jsonb_build_object('ok',true,'request_id',r.id,'order_id',o.id,'status',case when p_approve then 'approved' else 'rejected' end,'result',v_result);
 end $$;
 
 create or replace function private.yt_pos_aged_order_execute(p_order uuid,p_action text,p_reason text,p_method text default null,p_cash_tendered_rm numeric default null) returns jsonb
