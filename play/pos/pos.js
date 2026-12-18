@@ -346,7 +346,8 @@ async function scanDraftReward(){return draftOperation(async()=>{
  if(h?.source==='moon'){ $('draftRedeemToken').value='';state.draftSelection=null;saveDraft();await refreshDraftSummary();$('draftRewardChoices').replaceChildren();setDraftRedeemOpen(false);showNotice(h.kind==='R0'?'Moon 抵扣已预留，结账才核销':'Moon 奖励已预留，结账才核销');return;}
  $('draftRedeemToken').value='';state.draftSelection=h;saveDraft();await refreshDraftSummary();if(h.discount_scope==='all_eligible'){await chooseWholeEligibleReward(h);showNotice('奖励已应用于购物车中符合绑定类别的商品；结账时核销');}else renderDraftChoices(h);
 });}
-async function chooseWholeEligibleReward(h){unpack(await db.rpc('yt_pos_preorder_choose',{p_hold:h.id,p_product:null,p_unit:null,p_cart:draftItems()}));state.draftSelection=null;$('draftRewardChoices').replaceChildren();saveDraft();await refreshDraftSummary();}\nfunction renderDraftChoices(h){const root=$('draftRewardChoices');root.replaceChildren();
+async function chooseWholeEligibleReward(h){unpack(await db.rpc('yt_pos_preorder_choose',{p_hold:h.id,p_product:null,p_unit:null,p_cart:draftItems()}));state.draftSelection=null;$('draftRewardChoices').replaceChildren();saveDraft();await refreshDraftSummary();}
+function renderDraftChoices(h){const root=$('draftRewardChoices');root.replaceChildren();
  if(h.source==='moon'&&h.requires_product){
   root.innerHTML='<p class="field-note">'+esc(h.reward_name)+' · 请选择已绑定商品</p>';
   for(const product of h.products||[]){
