@@ -153,3 +153,11 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-shop .ff-group-capacity{padding:11px 12px;margin:10px 0 12px}
 .ff-shop .ff-proxy-help{margin-top:8px;padding-top:7px}
 .ff-shop .ff-menu-search{margin:10px 0}
+
+/* A layout refinement: keep SEEK beside its table label and time on a small line. */
+.ff-shop .ff-shop-summary.ff-shop-summary-compact{padding:8px 10px;margin-bottom:8px}
+.ff-shop .ff-shop-heading>div.ff-shop-title-line{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;overflow:hidden}
+.ff-shop .ff-shop-title-line .ff-shop-overline{font-size:10px;letter-spacing:.04em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%}
+.ff-shop .ff-shop-title-line h3{font-size:17px;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ff-shop .ff-shop-heading .ff-shop-state{padding:3px 7px;font-size:10px}
+.ff-shop .ff-session-inline{font-size:10px;line-height:1.25;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
