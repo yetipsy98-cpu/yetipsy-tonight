@@ -16,7 +16,7 @@ export function createCatalogAdmin({productsRoot,seriesRoot,products,series,canE
  }
  function paint(root,v){
   if(!canEdit()){teardown(root,v);return;}
-  const all=v.kind==='products'?products():series(),query=v.query.trim().toLocaleLowerCase();
+  const all=v.kind==='products'?products():series().filter(s=>products().some(p=>p.is_drink&&p.series_id===s.id)),query=v.query.trim().toLocaleLowerCase();
   if(v.kind==='products'){
    const cats=[...new Set(all.map(p=>String(p.category||'未分类')))].sort();if(!cats.includes(v.category))v.category='';
    root.querySelector('[data-admin-category]').innerHTML='<option value="">全部类别</option>'+cats.map(c=>`<option value="${esc(c)}"${c===v.category?' selected':''}>${esc(c)}</option>`).join('');
