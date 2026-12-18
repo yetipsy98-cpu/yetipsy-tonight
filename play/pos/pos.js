@@ -637,8 +637,9 @@ function describeRewardRule(r){
 }
 function renderRewardMappings(){
  const el=$('rewardMappingList');if(!el)return;
- el.innerHTML=(state.rewardRules||[]).slice(0,120).map(r=>`<div class="reward-map-item"><div><strong>${esc(r.reward_name)}</strong><small>${esc(describeRewardRule(r))}</small></div><div class="admin-entry-actions"><button type="button" data-reward-edit="${esc(r.reward_id)}">修改</button><button type="button" data-reward-copy="${esc(r.reward_id)}">复制</button></div></div>`).join('');
- const pending=(state.rewardRules||[]).filter(r=>r.category_pending||!['product','series','any_drink'].includes(r.mode)).length;
+ const query=($('rewardSearch')?.value||'').trim().toLocaleLowerCase();const rules=(state.rewardRules||[]).filter(r=>!query||`${r.reward_name||''} ${describeRewardRule(r)}`.toLocaleLowerCase().includes(query));
+ el.innerHTML=rules.slice(0,120).map(r=>{const bound=r.active!==false&&!r.category_pending&&['product','series','any_drink'].includes(r.mode);const status=r.active===false?'已停用':bound?'可兑换':r.category_pending?'待绑定类别':'暂停中';return `<div class="reward-map-item"><div class="reward-map-main"><div class="reward-map-title"><strong>${esc(r.reward_name)}</strong><span class="reward-status ${bound?'is-ready':''}">${status}</span></div><small>${esc(describeRewardRule(r))}</small></div><div class="admin-entry-actions"><button type="button" data-reward-edit="${esc(r.reward_id)}">修改</button><button type="button" data-reward-copy="${esc(r.reward_id)}">复制</button></div></div>`;}).join('')||(query?'<div class="empty">没有符合名称的奖励。</div>':'<div class="empty">还没有奖励，创建后即可设置兑奖规则。</div>');
+ const pending=(state.rewardRules||[]).filter(r=>r.active===false||r.category_pending||!['product','series','any_drink'].includes(r.mode)).length;
  $('rewardBindingSummary').textContent=pending?`${pending} 种奖励待绑定类别或暂停兑奖。`:'所有奖励均已配置兑奖规则。';
  $('rewardBindingSummary').classList.toggle('all-bound',pending===0);
 }
@@ -669,11 +670,11 @@ async function saveOwnerReward(e){e.preventDefault();const btn=e.submitter;await
  if(ownerRewardMode==='edit'){
   const id=$('mapReward').value;if(!id)throw Error('请先选择要修改的奖励');
   unpack(await db.rpc('yt_owner_update_bound_reward_v1',{p_reward:id,p_reward_data:reward,p_binding:binding}));
-  await loadRewardRules();$('mapReward').value=id;updateRewardMapForm();await loadOwnerRewardOffers();showNotice('奖励资料与兑奖规则已一起更新');
+  await loadRewardRules();$('mapReward').value=id;updateRewardMapForm();await loadOwnerRewardOffers();showNotice('奖励资料与兑奖规则已一起更新');$('rewardTabLibrary').click();
  }else{
   const key=JSON.stringify([reward,binding]);if(rewardSaveRetry?.key!==key)rewardSaveRetry={key,request:crypto.randomUUID()};
   const id=unpack(await db.rpc('yt_owner_create_bound_reward_v6',{p_reward:reward,p_binding:binding,p_request:rewardSaveRetry.request}));
-  rewardSaveRetry=null;await loadRewardRules();await loadOwnerRewardOffers();$('ownerNewRewardForm').reset();clearRewardEditor();showNotice('奖励与兑奖规则已创建');
+  rewardSaveRetry=null;await loadRewardRules();await loadOwnerRewardOffers();$('ownerNewRewardForm').reset();clearRewardEditor();showNotice('奖励与兑奖规则已创建');$('rewardTabLibrary').click();
  }
  }).catch(()=>{});}
 function cancelRewardEdit(){clearRewardEditor();setRewardEditorMode('create');}
@@ -1414,8 +1415,9 @@ function bind(){
  for(const id of ['editTable','editNote','editPaymentMethod'])$(id).addEventListener('input',()=>{if(state.editBusy||state.editPending)return;state.editDirty=true;$('editSettlement').classList.add('hidden');paintEditChanges();});
  $('editBusinessDay').onchange=()=>{if(state.editPending||state.editBusy)return;state.editDirty=true;$('editSettlement').classList.add('hidden');previewOwnerEdit();};$('editClose').onclick=closeEditDialog;$('editForm').onsubmit=submitEditOrder;$('editSettlementForm').onsubmit=submitAdjustment;$('editCancelOrder').onchange=()=>setEditMode($('editCancelOrder').checked);$('editRevokeBenefits').onchange=()=>{state.editDirty=true;$('editSettlement').classList.add('hidden');};
  $('receiptClose').onclick=closeReceipt;$('receiptPrint').onclick=()=>window.print();$('receiptOverlay').onclick=e=>{if(e.target===$('receiptOverlay'))closeReceipt();};
- $('rewardModeCreate').onclick=()=>setRewardEditorMode('create');$('rewardModeEdit').onclick=()=>setRewardEditorMode('edit');$('mapReward').onchange=()=>{if($('mapReward').value)setRewardEditorMode('edit',{rewardId:$('mapReward').value});};$('mapMode').onchange=toggleMapInputs;$('mapDiscountType').onchange=toggleMapInputs;$('ownerNewRewardForm').onsubmit=saveOwnerReward;$('cancelRewardEdit').onclick=cancelRewardEdit;
- $('rewardMappingList').onclick=e=>{const edit=e.target.closest('[data-reward-edit]'),copy=e.target.closest('[data-reward-copy]');if(edit){setRewardEditorMode('edit',{rewardId:edit.dataset.rewardEdit});$('mapReward').scrollIntoView({behavior:'smooth',block:'center'});}else if(copy){copyRewardToEditor(copy.dataset.rewardCopy);$('ownerNewRewardForm').scrollIntoView({behavior:'smooth',block:'center'});}};
+ $('rewardModeCreate').onclick=()=>setRewardEditorMode('create');$('rewardModeEdit').onclick=()=>setRewardEditorMode('edit');$('mapReward').onchange=()=>{if($('mapReward').value)setRewardEditorMode('edit',{rewardId:$('mapReward').value});};$('mapMode').onchange=toggleMapInputs;$('mapDiscountType').onchange=toggleMapInputs;$('ownerNewRewardForm').onsubmit=saveOwnerReward;$('cancelRewardEdit').onclick=()=>{cancelRewardEdit();$('rewardTabLibrary').click();};
+ $('rewardOpenCreate').onclick=()=>{setRewardEditorMode('create');document.querySelector('[data-pane="rewards"] [data-sub="new"]')?.click();};$('rewardBackToLibrary').onclick=()=>$('rewardTabLibrary').click();$('rewardSearch').oninput=renderRewardMappings;
+ $('rewardMappingList').onclick=e=>{const edit=e.target.closest('[data-reward-edit]'),copy=e.target.closest('[data-reward-copy]');if(edit){document.querySelector('[data-pane="rewards"] [data-sub="new"]')?.click();setRewardEditorMode('edit',{rewardId:edit.dataset.rewardEdit});}else if(copy){document.querySelector('[data-pane="rewards"] [data-sub="new"]')?.click();copyRewardToEditor(copy.dataset.rewardCopy);}};
  $('resetPinForm').onsubmit=preparePinReset;document.querySelectorAll('[data-go-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.goTab));
  document.addEventListener('keydown',e=>{if(e.key==='Tab'&&!$('editOverlay').classList.contains('hidden')){const list=[...$('editOverlay').querySelectorAll('button,input,select,textarea,summary')].filter(x=>!x.disabled&&x.getClientRects().length);const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}if(e.key==='Escape'){if(!$('editOverlay').classList.contains('hidden')){if(!state.editBusy&&!state.editPending&&!state.adjustmentPending)closeEditDialog();return;}if(document.body.classList.contains('cart-open'))closeCartDrawer();else if(!$('orderCartOverlay').classList.contains('hidden'))escapeOrderCart();else if(!$('receiptOverlay').classList.contains('hidden'))closeRec
 eipt();}});
