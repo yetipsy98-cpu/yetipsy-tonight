@@ -142,3 +142,14 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-shop .ff-group-capacity-top>.ff-proxy-toggle>span{display:block;font-size:14px;line-height:1.2}
 .ff-shop .ff-group-capacity-top>.ff-proxy-toggle input{width:19px;height:19px}
 .ff-shop .ff-proxy-help{flex:1 0 100%;margin:10px 0 0;padding-top:9px;border-top:1px solid #bdaa6830}
+
+/* A layout: compact session identity so the drink menu appears sooner. */
+.ff-shop .ff-shop-summary.ff-shop-summary-compact{padding:10px 12px;margin-bottom:10px;border-radius:13px}
+.ff-shop .ff-shop-summary-compact h3{font-size:18px;line-height:1.2;margin:3px 0 0}
+.ff-shop .ff-shop-heading{gap:8px}
+.ff-shop .ff-shop-overline{font-size:11px;letter-spacing:.08em}
+.ff-shop .ff-shop-state{padding:4px 8px;font-size:10px}
+.ff-shop .ff-session-inline{font-size:11px;line-height:1.3;margin:6px 0 0}
+.ff-shop .ff-group-capacity{padding:11px 12px;margin:10px 0 12px}
+.ff-shop .ff-proxy-help{margin-top:8px;padding-top:7px}
+.ff-shop .ff-menu-search{margin:10px 0}
