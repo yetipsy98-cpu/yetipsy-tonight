@@ -1,24 +1,24 @@
 import {createProductionHistory} from './production-history.mjs?v=20261203-order-time-v54';
 import {createMultiKds} from './kds-multi.mjs?v=20261204-group-vertical-v54';
 import {askReason,mountReasonChoices} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
-import {createCatalogAdmin} from './catalog-admin.js?v=20261125-catalog-admin-v37';
+import {createCatalogAdmin} from './catalog-admin.js?v=20261218-category-benefits-v1';
 import {createOrderAudit} from './order-audit.js?v=20261125-cancelled-tabs-v35';
 import {adjustmentPreview} from './adjustment-preview.mjs?v=20261125-cart-offers-v31';
 import {createCategoryRail} from './category-rail.mjs?v=20261124-category-scroll-v30';
 import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mjs?v=20261124-pos-shop-v29';
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20261124-live-refresh-v27';
-import {createOrderAppender} from './order-append.js?v=20261218-reservations-v1';
+import {createOrderAppender} from './order-append.js?v=20261218-category-benefits-v1';
 import {createFreeflowWork} from './freeflow.js?v=20261211-active-groups-v1';
 import {createPlayWork} from './play-upgrade.js?v=20261127-stock-reasons-v46';
 import {isRefreshWindowOpen} from './refresh-schedule.mjs?v=20261016-refresh-settings-v1';
 import {revisionSummary,benefitSummary,revisionHistory,revisionChangesMarkup} from './owner-order-edit.js?v=20261125-revision-ui-v33';
 import {createCustomPricing} from './custom-pricing.js?v=20261125-custom-shop-v36';
 import {createBannerManager} from '../owner-banners.js?v=20261111-banner-delete-v14';
-import {createConsole} from './console.js?v=20261218-reservations-v1';
+import {createConsole} from './console.js?v=20261218-category-benefits-v1';
 import {applyReceiptLayout} from './receipt-layout.js?v=20261209-cash-tender-v1';
 import {createOwnerOrderApprovals} from './owner-order-approvals.js?v=20261214-aged-order-approval-v63';
 import {createStoreBox} from './store-box.js?v=20261127-history-stable-v53';
-import {createReservations} from './reservation.js?v=20261218-reservations-v1';
+import {createReservations} from './reservation.js?v=20261218-category-benefits-v1';
 
 // Yetipsy POS V1. Order creation and payment transitions always execute on Supabase.
 // The browser never chooses product prices or changes a paid status directly.
@@ -51,16 +51,16 @@ const msgMap={kds_claim_required:'已开启多人接单，请在吧台 KDS 接�
   invalid_credentials:'账号或密码错误',invalid_reward_name:'奖励名称需为2至120个字',reward_not_found:'找不到该奖励',owner_only:'只有 Owner 才能更改此设置',
   reason_required:'请填写至少两个字的处理原因',aged_request_invalid:'请检查超时订单处理方式和原因。',aged_request_pending:'这张订单已有待 Owner 审批的申请。',aged_request_not_pending:'这项申请已处理，请刷新审核中心。',aged_order_not_aged:'订单未超过 72 小时，不能使用超时处理流程。',aged_order_not_unpaid:'订单状态已变化或已有收款，请刷新核对后处理。',aged_order_changed_reload:'订单金额或状态已变化，请刷新后重新申请。',owner_use_aged_order_execute:'Owner 请直接处理超时订单。',
    pos_redemption_required:'这个奖品必须在 POS 中选择匹配商品兑换',reward_pos_disabled:'Owner 已暂停这份奖励兑换',
-   reward_product_mismatch:'这份奖品不能兑换所选择的商品或系列',item_already_redeemed:'这一杯已经使用过奖励',item_already_assigned:'这杯已领取其他权益，不能再抵扣',
-   reward_not_pos_bound:'此奖励尚未绑定 POS 商品或系列，请联系 Owner 先完成绑定',redeem_on_unpaid_accepted_order:'请先选择已接受、尚未结账的订单',
+   reward_product_mismatch:'这份奖品不能兑换所选择的商品或类别',item_already_redeemed:'这一杯已经使用过奖励',item_already_assigned:'这杯已领取其他权益，不能再抵扣',
+   reward_not_pos_bound:'此奖励尚未绑定 POS 商品或类别，请联系 Owner 先完成绑定',redeem_on_unpaid_accepted_order:'请先选择已接受、尚未结账的订单',
    cannot_cancel_redeemed_order:'订单已有奖励抵扣，不能直接取消，请联系 Owner 进行后续退款/调整',
    order_edit_permission_required:'Owner 未开放改单权限',paid_or_served_order_locked:'已付款／已出品订单不能直接改单',order_changed_reload:'订单已被其他员工修改，请刷新后再试',
    invalid_order_revision:'改单必须填写原因并保留至少一个商品',order_benefit_already_assigned:'商品已产生权益，不能直接改单',
-   order_not_paid:'请先结账后再生成权益',benefits_after_payment_only:'订单出品并收款后才能发游戏权益',series_not_configured:'请让 Owner 为此产品配置权益系列',
-   series_rule_not_ready:'该系列的多次游戏／积分方案暂未开放，请 Owner 先确定规则',unit_already_issued:'该杯已经发过 QR，不能重复发送。可在当前设备找回原码',
+   order_not_paid:'请先结账后再生成权益',benefits_after_payment_only:'订单出品并收款后才能发游戏权益',series_not_configured:'请让 Owner 为此产品配置权益类别',
+   series_rule_not_ready:'该类别的多次游戏／积分方案暂未开放，请 Owner 先确定规则',unit_already_issued:'该杯已经发过 QR，不能重复发送。可在当前设备找回原码',
    item_not_in_order:'产品不属于这张账单',unit_not_in_order:'找不到对应商品单位',invalid_benefit_request:'选择的商品、活动或领取时限不正确',
    token_invalid:'请让顾客在 Wallet 重新生成兑奖 QR；已经成功预留的奖励不受 QR 图片过期影响',reward_unavailable:'奖品还不能兑换或已过期',role_mismatch:'请使用正确的 Cashier／Staff 登录入口',
-  reward_pos_binding_required:'该奖励尚未由 Owner 绑定 POS 商品或系列',redeem_order_not_ready:'先让 Cashier 接受订单，且订单必须尚未结账',
+  reward_pos_binding_required:'该奖励尚未由 Owner 绑定 POS 商品或类别',redeem_order_not_ready:'先让 Cashier 接受订单，且订单必须尚未结账',
   challenge_one_cup_only:'Challenge 固定只预出 1 杯',store_box_item_not_in_order:'Package 商品不在这张订单中，请刷新后重试',duplicate_store_box_item:'Package 预出选择重复，请刷新后重试',store_box_component_unavailable:'选择的 Package 杯数超过可用数量',store_box_quantity_unavailable:'Package 预出数量超过套餐杯数',invalid_store_box_selection:'Package 预出数量无效，请检查后重试',store_box_order_unavailable:'Package 订单状态已变化，请刷新后重试',
   reward_reserved_by_other_order:'此奖品正预留在另一张订单，请取消之前的预留或等待到期',
   moon_invalid_code:'Moon 旧码格式不正确',moon_reward_not_bound:'Moon 奖励尚未在 Owner 的现有兑奖规则中绑定',moon_code_not_found:'找不到该 Moon 兑换码，请 Owner 先手动登记',moon_already_redeemed:'这张 Moon 码已经使用过',moon_reserved_elsewhere:'这张 Moon 码已经锁定在其他订单，请先释放',moon_expired:'Moon 码已过期',moon_not_started:'还未到领取日期',moon_drink_required:'请填写要送出的实际饮品名称',moon_minimum_payable:'抵扣 RM5 后必须仍有付费饮品金额',moon_release_unavailable:'订单已经出品或收款，无法直接释放赠品',
@@ -129,7 +129,7 @@ async function changeCashierFirstPassword(e){e.preventDefault();const button=e.s
 const defaultTab=()=>limitedRole()?'limited':isOwner()?'admin':state.identity?.role==='cashier'?'pending':'create';
 const limitedRole=()=>typeof isOwnerLimited==='function'&&isOwnerLimited();
 function ensureLimitedHome(){let section=$('tab-limited');if(!section){document.querySelector('main')?.insertAdjacentHTML('beforeend','<section id="tab-limited" class="tab-view hidden"><div id="limitedReportsRoot"></div></section>');section=$('tab-limited');}else if(!$('limitedReportsRoot'))section.innerHTML='<div id="limitedReportsRoot"></div>';}
-async function loadLimitedReports(){const root=$('limitedReportsRoot');if(!root||!isOwnerLimited())return;const module=await import('./owner-reports.js?v=20261124-freeflow-independent-v24');limitedReportView||=module.createOwnerReports({db,root,isOwner:isOwnerLimited,allowExport:false,notice:(message,bad)=>showNotice(message,bad),businessDay:state.businessDay});await limitedReportView.load();}
+async function loadLimitedReports(){const root=$('limitedReportsRoot');if(!root||!isOwnerLimited())return;const module=await import('./owner-reports.js?v=20261218-category-benefits-v1');limitedReportView||=module.createOwnerReports({db,root,isOwner:isOwnerLimited,allowExport:false,notice:(message,bad)=>showNotice(message,bad),businessDay:state.businessDay});await limitedReportView.load();}
 function buildNav(){const nav=$('nav');$('tab-benefits')?.classList.toggle('benefits-off',state.luckyMode?.mode==='off');$('revisionApprovalTab')?.classList.toggle('hidden',!isOwner());$('ownerApprovalShortcut')?.classList.toggle('hidden',!isOwner());const tabs=limitedRole()
   ?[['limited','报表']]
   :isOwner()
@@ -202,7 +202,7 @@ async function loadOwnerDashboard(force=false){
 async function loadCatalog(){const [products,series]=await Promise.all([db.rpc('yt_pos_catalog'),db.rpc('yt_pos_series_catalog')]);state.catalog=unpack(products)||[];state.series=unpack(series)||[];
  const category=$('categoryProduct');const chosen=category.value;category.replaceChildren(new Option('全部类别',''));
  const cats=[...new Set(state.catalog.filter(x=>x.active).map(x=>x.category))].sort();for(const c of cats)category.add(new Option(c,c));category.value=cats.includes(chosen)?chosen:'';renderCategoryButtons();
-  const sel=$('productSeries');const value=sel.value;sel.replaceChildren(new Option('未配置系列（不发权益）',''));for(const row of state.series)sel.add(new Option(row.name+' · '+({games:'小游戏资格',choose:'游戏结算领取',none:'不赠送权益',pending:'不发放权益'}[row.benefit_mode]||row.benefit_mode),row.id));sel.value=state.series.some(x=>x.id===value)?value:'';
+  const sel=$('productSeries');if(sel){const category=$('productCategory')?.value?.trim();sel.replaceChildren(new Option(category||'请先填写点单类别',''));const row=state.series.find(x=>x.name===category);if(row)sel.options[0].textContent=category+' · '+({games:'GamePass 可用',choose:'GamePass 可用 · 游戏结算领取',none:'不赠送权益',pending:'待绑定类别'}[row.benefit_mode]||row.benefit_mode);sel.value=row?.id||'';sel.disabled=true;}const categorySelect=$('seriesName');if(categorySelect){const selected=categorySelect.value;categorySelect.replaceChildren(new Option('请选择现有点单类别',''));for(const row of state.series)categorySelect.add(new Option(row.name,row.name));if(state.series.some(x=>x.name===selected))categorySelect.value=selected;}
   renderCatalog();renderCart();if(isOwner()){renderProductAdmin();renderSeriesAdmin();}}
 function renderCategoryButtons(){const root=$('categoryProductButtons');if(!root)return;const options=[...$('categoryProduct').options],signature=JSON.stringify(options.map(o=>[o.value,o.textContent]));if(root.dataset.signature!==signature){const left=root.scrollLeft;root.replaceChildren(...options.map(option=>{const b=document.createElement('button');b.type='button';b.className='category-pill';b.dataset.category=option.value;b.textContent=option.textContent;b.setAttribute('aria-pressed','false');return b;}));root.dataset.signature=signature;root.scrollLeft=left;}root.querySelectorAll('[data-category]').forEach(b=>{const active=b.dataset.category===$('categoryProduct').value&&!$('searchProduct').value.trim();b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});root.updateCategoryRail?.();}
 function updateCatalogSelection(){syncCatalogSelection($('catalog'),state.cart,{locked:state.draftSaving||!!state.pendingSubmit||state.draftMutating||!!state.ambassadorDraft||!!state.draftSummary?.holds?.length||!!state.draftSelection});}
@@ -360,7 +360,7 @@ function renderDraftChoices(h){const root=$('draftRewardChoices');root.replaceCh
    }).catch(()=>{});
    root.append(b);
   }
-  if(!(h.products||[]).length)root.insertAdjacentHTML('beforeend','<p class="field-note">此 Moon 奖励尚未在 Owner 的现有兑奖规则中绑定商品或系列。</p>');
+  if(!(h.products||[]).length)root.insertAdjacentHTML('beforeend','<p class="field-note">此 Moon 奖励尚未在 Owner 的现有兑奖规则中绑定商品或类别。</p>');
   return;
  }
  if(h.state==='chosen'){root.innerHTML='<p class="field-note">这份奖励已经选好，请在上方核对。</p>';return;}
@@ -571,7 +571,7 @@ function renderProductAdmin(){if(isOwner())catalogAdminView().renderProducts();}
 function openCatalogEditor(kind,title){const editor=$(kind==='product'?'productEditor':'seriesEditor');if(!editor)return;editor.open=true;$(kind==='product'?'productEditorTitle':'seriesEditorTitle').textContent=title;editor.querySelector('.catalog-extra')?.removeAttribute('open');editor.scrollIntoView({block:'start',behavior:'smooth'});$(kind==='product'?'productName':'seriesName').focus({preventScroll:true});}
 async function saveProduct(e){e.preventDefault();await busy($('productForm').querySelector('[type=submit]'),async()=>{
  const id=$('productId').value||null;const price=Number($('productPrice').value);if(!Number.isFinite(price)||price<0||price>5000)throw Error('请输入正确产品价格');
- unpack(await db.rpc('yt_pos_owner_product_v2',{p_id:id,p_name:$('productName').value.trim(),p_category:$('productCategory').value.trim(),p_price:price,p_active:$('productActive').checked,p_sort:Number($('productSort').value),p_series:$('productSeries').value||null}));
+ unpack(await db.rpc('yt_pos_owner_product_v2',{p_id:id,p_name:$('productName').value.trim(),p_category:$('productCategory').value.trim(),p_price:price,p_active:$('productActive').checked,p_sort:Number($('productSort').value),p_series:null}));
  clearProduct();$('productEditor').open=false;await loadCatalog();showNotice(id?'产品已更新':'产品已加入菜单');
  }).catch(()=>{});}
 function editProduct(id){const p=state.catalog.find(x=>x.id===id);if(!p)return;consoleUI?consoleUI.open('catalog','products'):showTab('admin');$('productId').value=p.id;$('productName').value=p.name;$('productCategory').value=p.category;$('productPrice').value=p.price_rm;$('productActive').checked=p.active;$('productSort').value=p.sort_order??100;$('productSeries').value=p.series_id||'';openCatalogEditor('product','编辑商品');}
@@ -588,7 +588,7 @@ async function loadRewardRules(){
  const product=$('mapProduct'),ps=product.value;product.replaceChildren(new Option('选择具体产品',''));
  for(const item of state.catalog)if(item.active)product.add(new Option(`${item.name} · ${money(item.price_rm)}`,item.id));
  if(state.catalog.some(x=>x.id===ps))product.value=ps;
- const series=$('mapSeries'),oldS=series.value;series.replaceChildren(new Option('选择产品系列',''));
+ const series=$('mapSeries'),oldS=series.value;series.replaceChildren(new Option('选择权益类别设置',''));
  for(const item of state.series)if(item.active){const count=state.catalog.filter(p=>p.active&&p.series_id===item.id).length;series.add(new Option(`${item.name} · ${count} 款商品`,item.id));}
  if(state.series.some(x=>x.id===oldS))series.value=oldS;
  renderRewardMappings();
@@ -631,15 +631,15 @@ function toggleMapInputs(){
 }
 function describeRewardRule(r){
  const product=state.catalog.find(p=>p.id===r.product_id)?.name,series=state.series.find(p=>p.id===r.series_id)?.name;
- const scope=r.mode==='product'?'指定商品：'+(product||'已停售商品'):r.mode==='series'?'指定系列：'+(series||'历史系列'):r.mode==='any_drink'?'任意饮品抵扣':r.mode==='disabled'?'暂停兑奖':'未配置 POS 兑奖规则';
+ const scope=r.mode==='product'?'指定商品：'+(product||'已停售商品'):r.mode==='series'?'指定类别：'+(series||'历史类别'):r.mode==='any_drink'?'任意饮品抵扣':r.mode==='disabled'?'暂停兑奖':'未配置 POS 兑奖规则';
  const discount=['product','series','any_drink'].includes(r.mode)?' · '+(r.discount_type==='fixed'?'RM'+r.discount_value+' 抵扣':r.discount_type==='percent'?r.discount_value+'% 折扣':'免费一份'):'';
  return scope+discount+(['product','series','any_drink'].includes(r.mode)?` · 最少 ${r.min_paid_drinks??1} 杯付费饮品`+(Number(r.min_spend_rm)>0?' · 净消费 ≥ RM'+r.min_spend_rm:''):'');
 }
 function renderRewardMappings(){
  const el=$('rewardMappingList');if(!el)return;
  el.innerHTML=(state.rewardRules||[]).slice(0,120).map(r=>`<div class="reward-map-item"><div><strong>${esc(r.reward_name)}</strong><small>${esc(describeRewardRule(r))}</small></div><div class="admin-entry-actions"><button type="button" data-reward-edit="${esc(r.reward_id)}">修改</button><button type="button" data-reward-copy="${esc(r.reward_id)}">复制</button></div></div>`).join('');
- const pending=(state.rewardRules||[]).filter(r=>!['product','series','any_drink'].includes(r.mode)).length;
- $('rewardBindingSummary').textContent=pending?`${pending} 种奖励暂停或尚未配置兑奖规则。`:'所有奖励均已配置兑奖规则。';
+ const pending=(state.rewardRules||[]).filter(r=>r.category_pending||!['product','series','any_drink'].includes(r.mode)).length;
+ $('rewardBindingSummary').textContent=pending?`${pending} 种奖励待绑定类别或暂停兑奖。`:'所有奖励均已配置兑奖规则。';
  $('rewardBindingSummary').classList.toggle('all-bound',pending===0);
 }
 function copyRewardToEditor(id){const r=state.rewardRules.find(x=>x.reward_id===id);if(!r)return;
@@ -660,7 +660,7 @@ async function saveOwnerReward(e){e.preventDefault();const btn=e.submitter;await
  const mode=$('mapMode').value,type=$('mapDiscountType').value;
  const product=mode==='product'?$('mapProduct').value:null;
  const series=mode==='series'?$('mapSeries').value:null;
- if(mode==='product'&&!product||mode==='series'&&!series)throw Error('必须选择对应的产品或系列');
+ if(mode==='product'&&!product||mode==='series'&&!series)throw Error('必须选择对应的商品或类别');
  const discountType=mode==='disabled'?'free':type,value=discountType==='free'?0:Number($('mapDiscountValue').value),minimum=mode==='disabled'?1:Number($('mapMinDrinks').value),spend=mode==='disabled'?0:Number($('mapMinSpend').value);
  if(mode!=='disabled'&&(!Number.isInteger(minimum)||minimum<0||minimum>20||!Number.isFinite(spend)||spend<0||spend>10000))throw Error('最低付费饮品数需为 0–20 杯，并填写有效最低消费');
  if(mode!=='disabled'&&type!=='free'&&(!Number.isFinite(value)||value<=0||value>(type==='percent'?100:5000)))throw Error('请填写正确抵扣金额或折扣百分比');
@@ -770,7 +770,7 @@ function editSeries(id){const s=state.series.find(x=>x.id===id);if(!s)return;
  consoleUI?consoleUI.open('catalog','series'):showTab('admin');$('seriesId').value=s.id;$('seriesName').value=s.name;$('seriesMode').value=s.benefit_mode;
  $('seriesPlays').value=s.game_plays??0;$('seriesPointPercent').value=s.point_percent??'';
  $('seriesSplit').checked=!!s.can_split;$('seriesActive').checked=!!s.active;
- openCatalogEditor('series','编辑权益系列');
+ openCatalogEditor('series','编辑权益类别');
 }
 async function saveSeries(event){event.preventDefault();const btn=$('seriesForm').querySelector('[type=submit]');await busy(btn,async()=>{
  const mode=$('seriesMode').value,plays=Number($('seriesPlays').value);
@@ -779,7 +779,7 @@ async function saveSeries(event){event.preventDefault();const btn=$('seriesForm'
   p_id:$('seriesId').value||null,p_name:$('seriesName').value.trim(),p_mode:mode,p_plays:plays,
   p_point_percent:$('seriesPointPercent').value===''?null:Number($('seriesPointPercent').value),
   p_split:$('seriesSplit').checked,p_active:$('seriesActive').checked
- }));$('seriesForm').reset();$('seriesId').value='';$('seriesEditor').open=false;await loadCatalog();showNotice('系列规则已保存');
+ }));$('seriesForm').reset();$('seriesId').value='';$('seriesEditor').open=false;await loadCatalog();showNotice('类别规则已保存');
 }).catch(()=>{});}
 
 async function loadBenefits(preferred=null,poll=false){
@@ -789,7 +789,7 @@ async function loadBenefits(preferred=null,poll=false){
  const benefitTitle=$('benefitTitle');if(benefitTitle)benefitTitle.textContent=stateResp.mode==='lucky'?'分配 Lucky Box':stateResp.mode==='off'?'会员积分':'分配 GamePass';
  const modeHint=$('benefitModeHint');
  if(modeHint)modeHint.textContent=stateResp.mode==='lucky'?'当前为 Lucky Box：扫码直接开箱抽积分，整单一个箱子或按单杯分别开。最低合资格实付 RM'+Number(stateResp.minimum_spend_rm).toFixed(2)+
-  '。发码不需要绑定游戏、系列或活动。':stateResp.mode==='off'?'Owner 已暂停新游戏码发放；之前已发的 QR 不受影响。':'当前为 Game Mode：照旧发放 GamePass 供顾客选择游戏。';
+  '。发码不需要绑定游戏、类别或活动。':stateResp.mode==='off'?'Owner 已暂停新游戏码发放；之前已发的 QR 不受影响。':'当前为 Game Mode：照旧发放 GamePass 供顾客选择游戏。';
  const ticket=state.benefitListEpoch=(state.benefitListEpoch||0)+1;const existing=preferred||$('benefitOrderSelect').value;
  const actor=state.identity?.username;const response=unpack(await db.rpc(state.luckyMode?.mode==='lucky'?'yt_lucky_pos_benefit_orders':'yt_pos_benefit_orders'));if(state.identity?.username!==actor||ticket!==state.benefitListEpoch)return;state.businessDay=response.business_day;const list=response.orders||[];
  const select=$('benefitOrderSelect');select.replaceChildren(new Option('请选择当天仍可分配的订单',''));
@@ -834,7 +834,7 @@ async function loadSelectedPaidUnits(preserveQR=false){
   let original=null;try{original=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
   const recover=issued&&unit.pass_status==='issued'&&!expired&&!claimed&&original;
   const card=document.createElement('div');card.className='order-note';
-  const summary=document.createElement('div');summary.innerHTML=`<strong>${esc(unit.product_name)} · 第 ${unit.unit_number} 份</strong><small>单杯 ${money(unit.unit_price_rm)} · ${esc(unit.series_name||'未分配系列')}</small><small>${issued?'✓ 已生成 QR':ready?'可生成':'Owner 尚未配置可用权益规则'}</small>`;
+  const summary=document.createElement('div');summary.innerHTML=`<strong>${esc(unit.product_name)} · 第 ${unit.unit_number} 份</strong><small>单杯 ${money(unit.unit_price_rm)} · ${esc(unit.series_name||'待绑定类别')}</small><small>${issued?'✓ 已生成 QR':ready?'可生成':'Owner 尚未配置可用类别权益'}</small>`;
   const btn=document.createElement('button');btn.type='button';btn.className='primary';
   btn.dataset.issueUnit='1';btn.dataset.item=unit.order_item_id;btn.dataset.unit=String(unit.unit_number);
   btn.textContent=unit.reward_redeemed?'已用于兑换奖励':claimed?'已领取':recover?'重新显示 QR':expired?'过期重发 QR':issued?'已发出':ready?'生成专属 QR':'不可发';
@@ -1153,7 +1153,7 @@ async function displayRewardHoldChoices(hold){
  root.append(banner);
  if(hold.discount_type==='free'){
   const names=hold.products||[];
-  if(!names.length){root.insertAdjacentHTML('beforeend','<div class="empty">没有开放的兑换商品，请 Owner 先建立该系列产品。</div>');return;}
+  if(!names.length){root.insertAdjacentHTML('beforeend','<div class="empty">没有开放的兑换商品，请 Owner 先建立该类别产品。</div>');return;}
   if(hold.mode==='product'&&names.length===1){await chooseRewardHold(hold,{p_product:names[0].product_id});return;}
   root.insertAdjacentHTML('beforeend','<p class="muted">请选择要赠送的一款商品（加入当前购物车）。</p>');
   for(const x of names){const b=document.createElement('button');b.className='reward-choice';b.type='button';b.textContent=`＋ ${x.name} · ${money(x.price_rm)} → 免费加入购物车`;
@@ -1393,7 +1393,7 @@ function bind(){
  $('ownerDashboardRefresh').onclick=()=>loadOwnerDashboard(true).catch(e=>showNotice(errorText(e),true));
  document.body.addEventListener('click',e=>{const b=e.target.closest('button[data-action][data-order]');if(b)orderAction(b.dataset.order,b.dataset.action,b);});
  $('newCatalogProduct').onclick=()=>{if(!isOwner())return;clearProduct();openCatalogEditor('product','新增商品');};$('closeProductEditor').onclick=()=>{$('productEditor').open=false;};$('newCatalogSeries').onclick=()=>{if(!isOwner())return;$('seriesForm').reset();$('seriesId').value='';openCatalogEditor('series','新增权益系列');};$('closeSeriesEditor').onclick=()=>{$('seriesEditor').open=false;};
- $('productForm').onsubmit=saveProduct;$('clearProduct').onclick=clearProduct;
+ $('productForm').onsubmit=saveProduct;$('productCategory').oninput=()=>{const sel=$('productSeries');const name=$('productCategory').value.trim();const row=state.series.find(x=>x.name===name);if(sel){sel.replaceChildren(new Option(name||'请先填写点单类别',row?.id||''));if(row)sel.options[0].textContent=name+' · '+({games:'GamePass 可用',choose:'GamePass 可用 · 游戏结算领取',none:'不赠送权益',pending:'待绑定类别'}[row.benefit_mode]||row.benefit_mode);}};$('clearProduct').onclick=clearProduct;
  $('productAdminList').onclick=e=>{const copy=e.target.closest('[data-copy-product]');if(copy){copyProduct(copy.dataset.copyProduct);return;}const b=e.target.closest('[data-product]');if(b)editProduct(b.dataset.product);};
  $('staffRights').onchange=e=>{const cashier=e.target.closest('input[data-cashier]');if(cashier)changeRight(cashier.dataset.cashier,cashier.checked,cashier);const edit=e.target.closest('input[data-edit-staff]');if(edit)changeEditRight(edit.dataset.editStaff,edit.checked,edit);};
   $('seriesForm').onsubmit=saveSeries;
