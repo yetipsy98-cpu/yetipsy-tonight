@@ -34,7 +34,7 @@ export function createMoonCodeEditor({db,root,isOwner,notice}){
    if(rewardResult.error)throw rewardResult.error;
    rewards=(Array.isArray(rewardResult.data)?rewardResult.data:[]).filter(r=>r.active&&['product','series','any_drink'].includes(r.mode));
    const select=root.querySelector('#moonReward'),previous=select.value;
-   select.innerHTML='<option value="">选择一个已设置奖励</option>'+rewards.map(r=>'<option value="'+esc(r.reward_id)+'">'+esc(r.reward_name)+' · '+esc(r.mode==='product'?'指定商品':r.mode==='series'?'指定系列':'任意饮品折扣')+'</option>').join('');
+   select.innerHTML='<option value="">选择一个已设置奖励</option>'+rewards.map(r=>'<option value="'+esc(r.reward_id)+'">'+esc(r.reward_name)+' · '+esc(r.mode==='product'?'指定商品':r.mode==='series'?'指定类别':'任意饮品折扣')+'</option>').join('');
    if(rewards.some(r=>r.reward_id===previous))select.value=previous;
   }catch(e){root.querySelector('#moonReward').innerHTML='<option value="">读取现有奖励失败</option>';throw e;}
   try{

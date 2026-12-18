@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const labels={records:'营业与发放记录',members:'会员账号',catalog:'菜单与系列',campaigns:'活动与奖励设置',team:'其他工作账号',banners:'轮播广告',storebox:'存酒箱与叫酒记录'};
+const labels={records:'营业与发放记录',members:'会员账号',catalog:'菜单与类别',campaigns:'活动与奖励设置',team:'其他工作账号',banners:'轮播广告',storebox:'存酒箱与叫酒记录'};
 export function createFactoryReset({work,notice,onReset}){
  let challenge=null,running=false;
  const key='yt-owner-reset-cleanup-v9',choices=[...$('factoryChoices').querySelectorAll('[data-reset-scope]')];
