@@ -336,7 +336,7 @@ function setDraftCodeMode(){state.draftCodeMode='auto';const input=$('draftRedee
 function parseOfferClaimInput(raw){const value=String(raw||'').trim();try{const u=new URL(value);if(u.searchParams.has('redeem'))return null;const token=u.searchParams.get('gift');if(token&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))return{code:token.toLowerCase(),explicit:true};}catch{}const wallet=value.match(/^redeem:([0-9a-f-]{36})$/i);if(wallet)return null;const prefixed=value.match(/^gift:([0-9a-f-]{36})$/i);if(prefixed)return{code:prefixed[1].toLowerCase(),explicit:true};if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))return{code:value.toLowerCase(),explicit:true};const code=value.replace(/[\s-]/g,'').toUpperCase();if(/^[A-Z0-9]{4,24}$/.test(code))return{code,explicit:false};return null;}
 async function scanDraftReward(){return draftOperation(async()=>{
  const raw=$('draftRedeemToken').value.trim(),offerInput=parseOfferClaimInput(raw);
- if(offerInput){const req=state.draftOfferRequest||(state.draftOfferRequest=crypto.randomUUID());saveDraft();const claim=unpack(await db.rpc('yt_pos_preorder_claim_offer_code',{p_draft:state.draftId,p_code:offerInput.code,p_request:req,p_cart:draftItems()}));if(claim?.error_code){state.draftOfferRequest=null;saveDraft();const walletCode=offerInput.code.length===8&&/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(offerInput.code);if(offerInput.explicit||!walletCode||claim.error_code!=='short_code_invalid_or_expired')throw Error(claim.error_code);}else{if(!claim)throw Error('short_code_invalid_or_expired');state.draftOfferRequest=null;$('draftRedeemToken').value='';state.draftSelection=claim;saveDraft();await refreshDraftSummary();renderDraftChoices(claim);showNotice('领取码已加入当前购物车；结账时核销');return;}}
+ if(offerInput){const req=state.draftOfferRequest||(state.draftOfferRequest=crypto.randomUUID());saveDraft();const claim=unpack(await db.rpc('yt_pos_preorder_claim_offer_code',{p_draft:state.draftId,p_code:offerInput.code,p_request:req,p_cart:draftItems()}));if(claim?.error_code){state.draftOfferRequest=null;saveDraft();const walletCode=offerInput.code.length===8&&/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(offerInput.code);if(offerInput.explicit||!walletCode||claim.error_code!=='short_code_invalid_or_expired')throw Error(claim.error_code);}else{if(!claim)throw Error('short_code_invalid_or_expired');state.draftOfferRequest=null;$('draftRedeemToken').value='';state.draftSelection=claim;saveDraft();await refreshDraftSummary();if(claim.discount_scope==='all_eligible'){await chooseWholeEligibleReward(claim);showNotice('领取码已应用于购物车中符合绑定类别的商品；结账时核销');}else renderDraftChoices(claim);return;}}
  const custom=await customPricing?.scan(raw);if(custom){if(custom.cancelled){$('draftRedeemToken').value='';return;}if(!state.catalog.some(x=>x.id===custom.id))state.catalog.push({...custom,active:true,category:'CUSTOM',is_drink:true});state.cart.set(custom.id,(state.cart.get(custom.id)||0)+1);$('draftRedeemToken').value='';saveDraft();await refreshDraftSummary();showNotice('订制饮品已通过 Redeem 加入购物车');return;}if(isAmbassadorToken(raw))throw Error('ambassador_retired');
  const moonCode=extractMoonCode(raw);let h=null;
  if(moonCode)h=unpack(await db.rpc('yt_pos_preorder_scan_auto',{p_draft:state.draftId,p_code:moonCode,p_request:crypto.randomUUID(),p_cart:draftItems()}));
@@ -344,9 +344,9 @@ async function scanDraftReward(){return draftOperation(async()=>{
  if(h?.error_code)throw Error(h.error_code);
  if(h?.source==='moon'&&h?.requires_product){state.draftSelection=h;renderDraftChoices(h);return;}
  if(h?.source==='moon'){ $('draftRedeemToken').value='';state.draftSelection=null;saveDraft();await refreshDraftSummary();$('draftRewardChoices').replaceChildren();setDraftRedeemOpen(false);showNotice(h.kind==='R0'?'Moon 抵扣已预留，结账才核销':'Moon 奖励已预留，结账才核销');return;}
- $('draftRedeemToken').value='';state.draftSelection=h;saveDraft();await refreshDraftSummary();renderDraftChoices(h);
+ $('draftRedeemToken').value='';state.draftSelection=h;saveDraft();await refreshDraftSummary();if(h.discount_scope==='all_eligible'){await chooseWholeEligibleReward(h);showNotice('奖励已应用于购物车中符合绑定类别的商品；结账时核销');}else renderDraftChoices(h);
 });}
-function renderDraftChoices(h){const root=$('draftRewardChoices');root.replaceChildren();
+async function chooseWholeEligibleReward(h){unpack(await db.rpc('yt_pos_preorder_choose',{p_hold:h.id,p_product:null,p_unit:null,p_cart:draftItems()}));state.draftSelection=null;$('draftRewardChoices').replaceChildren();saveDraft();await refreshDraftSummary();}\nfunction renderDraftChoices(h){const root=$('draftRewardChoices');root.replaceChildren();
  if(h.source==='moon'&&h.requires_product){
   root.innerHTML='<p class="field-note">'+esc(h.reward_name)+' · 请选择已绑定商品</p>';
   for(const product of h.products||[]){
@@ -605,7 +605,7 @@ function setRewardEditorMode(mode,{rewardId='',copy=false}={}){
 }
 function clearRewardEditor(){
  $('ownerNewRewardForm').reset();$('mapReward').value='';$('ownerNewRewardDays').value=30;$('ownerNewRewardNextDay').checked=true;
- $('mapMode').value='product';$('mapProduct').value='';$('mapSeries').value='';$('mapDiscountType').value='free';$('mapDiscountValue').value='5';$('mapMinDrinks').value=1;$('mapMinSpend').value=0;toggleMapInputs();
+ $('mapMode').value='product';$('mapProduct').value='';$('mapSeries').value='';$('mapDiscountType').value='free';$('mapDiscountValue').value='5';$('mapMinDrinks').value=1;$('mapMinSpend').value=0;$('mapDiscountScope').value='single_unit';$('mapMinQualifyingUnits').value=0;toggleMapInputs();
 }
 function updateRewardMapForm(){
  const r=state.rewardRules?.find(x=>x.reward_id===$('mapReward').value);if(!r)return;
@@ -616,23 +616,23 @@ function updateRewardMapForm(){
  $('mapMode').value=['product','series','any_drink','disabled'].includes(r.mode)?r.mode:'disabled';
  $('mapProduct').value=r.product_id||'';$('mapSeries').value=r.series_id||'';
  $('mapDiscountType').value=['free','fixed','percent'].includes(r.discount_type)?r.discount_type:'free';$('mapDiscountValue').value=r.discount_value||5;
- $('mapMinDrinks').value=r.min_paid_drinks??1;$('mapMinSpend').value=r.min_spend_rm??0;toggleMapInputs();
+ $('mapMinDrinks').value=r.min_paid_drinks??1;$('mapMinSpend').value=r.min_spend_rm??0;$('mapDiscountScope').value=r.discount_scope||'single_unit';$('mapMinQualifyingUnits').value=r.min_qualifying_units??0;toggleMapInputs();
 }
 function toggleMapInputs(){
- const mode=$('mapMode').value,disabled=mode==='disabled';
+ const mode=$('mapMode').value,disabled=mode==='disabled';if($('mapDiscountType').value==='free')$('mapDiscountScope').value='single_unit';const scope=$('mapDiscountScope')?.value||'single_unit';
  const free=$('mapDiscountType').options[0];if(free)free.disabled=mode==='any_drink';
  if(mode==='any_drink'&&$('mapDiscountType').value==='free')$('mapDiscountType').value='fixed';
  $('mapProductLabel').classList.toggle('hidden',disabled||mode!=='product');
  $('mapSeriesLabel').classList.toggle('hidden',disabled||mode!=='series');
  $('mapDiscountType').closest('label').classList.toggle('hidden',disabled);
  $('mapDiscountValueLabel').classList.toggle('hidden',disabled||$('mapDiscountType').value==='free');
- $('mapMinDrinks').closest('label').classList.toggle('hidden',disabled);$('mapMinSpend').closest('label').classList.toggle('hidden',disabled);
+ $('mapMinDrinks').closest('label').classList.toggle('hidden',disabled||scope==='all_eligible');$('mapMinSpend').closest('label').classList.toggle('hidden',disabled);$('mapDiscountScope').closest('label').classList.toggle('hidden',disabled||$('mapDiscountType').value==='free'||!['product','series','any_drink'].includes(mode));$('mapMinQualifyingUnits').closest('label').classList.toggle('hidden',disabled||scope!=='all_eligible');
 }
 function describeRewardRule(r){
  const product=state.catalog.find(p=>p.id===r.product_id)?.name,series=state.series.find(p=>p.id===r.series_id)?.name;
  const scope=r.mode==='product'?'指定商品：'+(product||'已停售商品'):r.mode==='series'?'指定类别：'+(series||'历史类别'):r.mode==='any_drink'?'任意饮品抵扣':r.mode==='disabled'?'暂停兑奖':'未配置 POS 兑奖规则';
  const discount=['product','series','any_drink'].includes(r.mode)?' · '+(r.discount_type==='fixed'?'RM'+r.discount_value+' 抵扣':r.discount_type==='percent'?r.discount_value+'% 折扣':'免费一份'):'';
- return scope+discount+(['product','series','any_drink'].includes(r.mode)?` · 最少 ${r.min_paid_drinks??1} 杯付费饮品`+(Number(r.min_spend_rm)>0?' · 净消费 ≥ RM'+r.min_spend_rm:''):'');
+ const discountScope=r.discount_scope==='all_eligible'?' · 整单符合绑定范围（最少 '+(r.min_qualifying_units||0)+' 件）':' · 单杯';return scope+discount+(['product','series','any_drink'].includes(r.mode)?discountScope+(r.discount_scope==='all_eligible'?'':` · 最少 ${r.min_paid_drinks??1} 杯付费饮品`)+(Number(r.min_spend_rm)>0?' · 净消费 ≥ RM'+r.min_spend_rm:''):'');
 }
 function renderRewardMappings(){
  const el=$('rewardMappingList');if(!el)return;
@@ -661,18 +661,19 @@ async function saveOwnerReward(e){e.preventDefault();const btn=e.submitter;await
  const product=mode==='product'?$('mapProduct').value:null;
  const series=mode==='series'?$('mapSeries').value:null;
  if(mode==='product'&&!product||mode==='series'&&!series)throw Error('必须选择对应的商品或类别');
- const discountType=mode==='disabled'?'free':type,value=discountType==='free'?0:Number($('mapDiscountValue').value),minimum=mode==='disabled'?1:Number($('mapMinDrinks').value),spend=mode==='disabled'?0:Number($('mapMinSpend').value);
+ const discountType=mode==='disabled'?'free':type,discountScope=mode==='disabled'?'single_unit':$('mapDiscountScope').value,minQualifying=discountScope==='all_eligible'?Number($('mapMinQualifyingUnits').value):0,value=discountType==='free'?0:Number($('mapDiscountValue').value),minimum=mode==='disabled'||discountScope==='all_eligible'?0:Number($('mapMinDrinks').value),spend=mode==='disabled'?0:Number($('mapMinSpend').value);
  if(mode!=='disabled'&&(!Number.isInteger(minimum)||minimum<0||minimum>20||!Number.isFinite(spend)||spend<0||spend>10000))throw Error('最低付费饮品数需为 0–20 杯，并填写有效最低消费');
  if(mode!=='disabled'&&type!=='free'&&(!Number.isFinite(value)||value<=0||value>(type==='percent'?100:5000)))throw Error('请填写正确抵扣金额或折扣百分比');
  const reward={name,description:$('ownerNewRewardDesc').value.trim(),category:$('ownerNewRewardCategory').value,validity_days:days,next_day_only:$('ownerNewRewardNextDay').checked,use_from:from?new Date(from).toISOString():null,use_until:until?new Date(until).toISOString():null,daily_from:clockFrom||null,daily_until:clockUntil||null};
+ if(discountScope==='all_eligible'&&(discountType==='free'||!['product','series','any_drink'].includes(mode)))throw Error('整单折扣仅适用于固定金额或百分比折扣');if(discountScope==='all_eligible'&&(!Number.isInteger(minQualifying)||minQualifying<1||minQualifying>80))throw Error('符合绑定范围的最低件数需为 1–80');
  const binding={mode,product_id:product||null,series_id:series||null,discount_type:discountType,discount_value:value,min_paid_drinks:minimum,min_spend_rm:spend};
  if(ownerRewardMode==='edit'){
   const id=$('mapReward').value;if(!id)throw Error('请先选择要修改的奖励');
-  unpack(await db.rpc('yt_owner_update_bound_reward_v1',{p_reward:id,p_reward_data:reward,p_binding:binding}));
+  unpack(await db.rpc('yt_owner_update_bound_reward_v1',{p_reward:id,p_reward_data:reward,p_binding:binding}));unpack(await db.rpc('yt_pos_owner_reward_scope_save',{p_reward:id,p_scope:discountScope,p_min_qualifying:minQualifying}));
   await loadRewardRules();$('mapReward').value=id;updateRewardMapForm();await loadOwnerRewardOffers();showNotice('奖励资料与兑奖规则已一起更新');$('rewardTabLibrary').click();
  }else{
   const key=JSON.stringify([reward,binding]);if(rewardSaveRetry?.key!==key)rewardSaveRetry={key,request:crypto.randomUUID()};
-  const id=unpack(await db.rpc('yt_owner_create_bound_reward_v6',{p_reward:reward,p_binding:binding,p_request:rewardSaveRetry.request}));
+  const id=unpack(await db.rpc('yt_owner_create_bound_reward_v6',{p_reward:reward,p_binding:binding,p_request:rewardSaveRetry.request}));unpack(await db.rpc('yt_pos_owner_reward_scope_save',{p_reward:id,p_scope:discountScope,p_min_qualifying:minQualifying}));
   rewardSaveRetry=null;await loadRewardRules();await loadOwnerRewardOffers();$('ownerNewRewardForm').reset();clearRewardEditor();showNotice('奖励与兑奖规则已创建');$('rewardTabLibrary').click();
  }
  }).catch(()=>{});}
