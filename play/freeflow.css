@@ -134,3 +134,11 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-tile-business-day{margin:0 16px 14px;color:#a9b9a4;font-size:12px;line-height:1.4}
 .ff-settings .ff-checks .ff-category-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;border:1px solid #c2a26844;border-radius:12px;padding:12px;margin:0;min-width:0}.ff-settings .ff-checks .ff-category-group legend{grid-column:1/-1;padding:0 6px;color:#eedead;font-weight:700}.ff-settings .ff-checks .ff-category-group label{min-width:0}
 .ff-shop .ff-menu-grid{display:block}.ff-shop .ff-menu-category{margin:14px 0 22px}.ff-shop .ff-menu-category>h3{margin:0 0 10px;font-size:14px;color:#d9c18c;font-weight:750;letter-spacing:.04em}.ff-shop .ff-menu-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ff-shop .ff-menu-category[hidden]{display:none}
+
+/* Compact group limit and proxy controls on the FreeFlow menu. */
+.ff-shop .ff-group-capacity>.ff-group-capacity-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
+.ff-shop .ff-group-capacity-top>div{display:grid;gap:4px;min-width:0}
+.ff-shop .ff-group-capacity-top>.ff-proxy-toggle{display:flex;align-items:center;gap:7px;flex:none;margin:0;padding:0;border:0;white-space:nowrap}
+.ff-shop .ff-group-capacity-top>.ff-proxy-toggle>span{display:block;font-size:14px;line-height:1.2}
+.ff-shop .ff-group-capacity-top>.ff-proxy-toggle input{width:19px;height:19px}
+.ff-shop .ff-proxy-help{flex:1 0 100%;margin:10px 0 0;padding-top:9px;border-top:1px solid #bdaa6830}
