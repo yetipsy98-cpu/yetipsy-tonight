@@ -8,7 +8,7 @@ import {createCategoryRail} from './category-rail.mjs?v=20261124-category-scroll
 import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mjs?v=20261124-pos-shop-v29';
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {createOrderAppender} from './order-append.js?v=20261218-category-benefits-v1';
-import {createFreeflowWork} from './freeflow.js?v=20261211-active-groups-v1';
+import {createFreeflowWork} from './freeflow.js?v=20261218-menu-categories-v1';
 import {createPlayWork} from './play-upgrade.js?v=20261127-stock-reasons-v46';
 import {isRefreshWindowOpen} from './refresh-schedule.mjs?v=20261016-refresh-settings-v1';
 import {revisionSummary,benefitSummary,revisionHistory,revisionChangesMarkup} from './owner-order-edit.js?v=20261125-revision-ui-v33';
@@ -18,7 +18,7 @@ import {createConsole} from './console.js?v=20261218-category-benefits-v1';
 import {applyReceiptLayout} from './receipt-layout.js?v=20261209-cash-tender-v1';
 import {createOwnerOrderApprovals} from './owner-order-approvals.js?v=20261214-aged-order-approval-v63';
 import {createStoreBox} from './store-box.js?v=20261127-history-stable-v53';
-import {createReservations} from './reservation.js?v=20261218-category-benefits-v1';
+import {createReservations} from './reservation.js?v=20261218-category-tabs-v1';
 
 // Yetipsy POS V1. Order creation and payment transitions always execute on Supabase.
 // The browser never chooses product prices or changes a paid status directly.
