@@ -624,3 +624,5 @@ label,.owner-tools label{color:#dce7dc}.owner-tools small,.order-note small,.pro
 #toolDrawer [data-pane="rewards"] .reward-issue-selection{margin:0 0 12px;padding:13px 16px;border-radius:12px;background:#1c3022}
 #toolDrawer [data-pane="rewards"] .reward-issue-selection label{display:grid;grid-template-columns:minmax(130px,220px) minmax(0,1fr);align-items:center;gap:14px;margin:0;color:#ddcfaa;font-size:12px;font-weight:700}
 @media(max-width:580px){#toolDrawer [data-pane="rewards"] .reward-issue-selection label{grid-template-columns:1fr;gap:6px}}
+
+.order-price>small{display:block;font-size:11px;line-height:1.4;color:#c0cdbd;font-weight:500;margin-bottom:2px}.order-price>strong{display:block;font-size:inherit;color:#f0d39a}
