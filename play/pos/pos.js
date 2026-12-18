@@ -1337,7 +1337,7 @@ async function ownerGiftClaimQR(){const btn=$('ownerIssueGiftQR');await busy(btn
  if(!until||new Date(until+':00+08:00').getTime()<=Date.now()+60000)throw Error('设置有效的领取截止时间');
  const token=crypto.randomUUID();
  const cap=Number($('ownerGiftTotal').value);if(!Number.isInteger(cap)||cap<1||cap>10000)throw Error('数量需为 1–10000');
- const offer=unpack(await db.rpc('yt_create_offer_v5',{
+ const offer=unpack(await db.rpc('yt_create_offer_v6',{
   p_reward:reward,p_token:token,p_from:$('ownerGiftFrom')?.value?$('ownerGiftFrom').value+':00+08:00':new Date().toISOString(),p_until:until+':00+08:00',
   p_max:cap,p_per_user:Number($('ownerGiftPerUser')?.value||1),p_custom_code:$('ownerGiftCustomCode')?.value.trim()||null
  }));$('ownerGiftCustomCode').value='';
