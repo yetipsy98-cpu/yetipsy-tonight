@@ -38,9 +38,9 @@ BEGIN
  IF NOT FOUND OR product.price_rm<=s.person_price OR NOT EXISTS(
   SELECT 1 FROM public.yt_freeflow_menu_items mi JOIN public.yt_shop_products d ON d.id=mi.product_id AND d.active AND d.is_drink WHERE mi.menu_id=pkg.menu_id
  ) THEN RAISE EXCEPTION 'freeflow_package_unavailable'; END IF;
- IF (p_data->>'expected_capacity')::integer IS DISTINCT FROM s.capacity
+ IF p_action='upgrade' AND ((p_data->>'expected_capacity')::integer IS DISTINCT FROM s.capacity
   OR nullif(p_data->>'expected_old_product_id','')::uuid IS DISTINCT FROM s.package_product_id
-  OR nullif(p_data->>'expected_price_per_person','')::numeric IS DISTINCT FROM s.person_price THEN RAISE EXCEPTION 'freeflow_pax_changed'; END IF;
+  OR nullif(p_data->>'expected_price_per_person','')::numeric IS DISTINCT FROM s.person_price) THEN RAISE EXCEPTION 'freeflow_pax_changed'; END IF;
  delta:=round((product.price_rm-s.person_price)*s.capacity,2);
  -- Carry only an existing percent reward whose recorded scope covers the target package series.
  SELECT coalesce(sum(round(delta*greatest(0,least(100,h.discount_value))/100,2)),0) INTO discount
