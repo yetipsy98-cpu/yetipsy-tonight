@@ -31,6 +31,15 @@ BEGIN
     AND EXISTS(SELECT 1 FROM public.yt_freeflow_menu_items mi JOIN public.yt_shop_products d ON d.id=mi.product_id AND d.active AND d.is_drink WHERE mi.menu_id=f.menu_id)
   ),'[]'::jsonb);
  END IF;
+ IF p_action='upgrade' THEN
+  req:=nullif(p_data->>'request_id','')::uuid;
+  IF req IS NULL THEN RAISE EXCEPTION 'request_required'; END IF;
+  SELECT metadata INTO prior FROM public.audit_logs WHERE entity_id=s.id AND action='freeflow.package_upgraded' AND metadata->>'request_id'=req::text;
+  IF FOUND THEN
+   IF (prior->'payload'-'actor'-'session_id'-'net_delta_rm'-'discount_delta_rm') IS DISTINCT FROM p_data THEN RAISE EXCEPTION 'request_conflict'; END IF;
+   RETURN prior->'result'||jsonb_build_object('idempotent',true);
+  END IF;
+ END IF;
  SELECT * INTO pkg FROM public.yt_freeflow_packages WHERE product_id=(p_data->>'target_product_id')::uuid AND active AND pax_per_unit=1;
  IF NOT FOUND THEN RAISE EXCEPTION 'freeflow_package_unavailable'; END IF;
  SELECT * INTO product FROM public.yt_shop_products WHERE id=pkg.product_id AND active FOR SHARE;
@@ -66,14 +75,7 @@ BEGIN
    'target_name',product.title,'price_per_person',product.price_rm,'capacity',s.capacity,
    'gross_delta_rm',delta,'discount_delta_rm',discount,'net_delta_rm',net,'payment_status',o.payment_status);
  END IF;
- req:=nullif(p_data->>'request_id','')::uuid;
- IF req IS NULL THEN RAISE EXCEPTION 'request_required'; END IF;
  payload:=p_data||jsonb_build_object('actor',p_actor,'session_id',s.id,'net_delta_rm',net,'discount_delta_rm',discount);
- SELECT metadata INTO prior FROM public.audit_logs WHERE entity_id=s.id AND action='freeflow.package_upgraded' AND metadata->>'request_id'=req::text;
- IF FOUND THEN
-  IF prior->'payload' IS DISTINCT FROM payload THEN RAISE EXCEPTION 'request_conflict'; END IF;
-  RETURN prior->'result'||jsonb_build_object('idempotent',true);
- END IF;
  IF coalesce((p_data->>'expected_net_delta_rm')::numeric,-1) IS DISTINCT FROM net THEN RAISE EXCEPTION 'upgrade_quote_changed'; END IF;
  IF net<=0 OR o.amount_rm+net>100000 THEN RAISE EXCEPTION 'order_too_large'; END IF;
  PERFORM pg_advisory_xact_lock(781943080);
