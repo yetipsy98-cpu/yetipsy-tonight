@@ -161,3 +161,11 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-shop .ff-shop-title-line h3{font-size:17px;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ff-shop .ff-shop-heading .ff-shop-state{padding:3px 7px;font-size:10px}
 .ff-shop .ff-session-inline{font-size:10px;line-height:1.25;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Place the pending quota in its tab and keep the group rule compact. */
+.ff-shop .ff-group-capacity>.ff-group-capacity-top{align-items:flex-start}
+.ff-shop .ff-group-capacity-top>.ff-proxy-toggle{align-self:flex-start;margin-top:1px}
+.ff-shop .ff-group-capacity .ff-group-capacity-total{font-size:12px;line-height:1.25;color:#c8c8b5}
+.ff-shop .ff-group-capacity .ff-group-capacity-note{display:block;margin:0;font-size:10px;line-height:1.4;color:#9eac9c}
+.ff-shop .ff-shop-tabs button span{flex:none;padding:3px 5px;border-radius:7px;background:#ffffff0d;color:#aeb9aa;font-size:10px;line-height:1.15;white-space:nowrap}
+.ff-shop .ff-shop-tabs button.active span{color:#e8d5a4;background:#d8bb7518}
