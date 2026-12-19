@@ -1,5 +1,5 @@
 import {createProductionHistory} from './production-history.mjs?v=20261203-order-time-v54';
-import {createMultiKds} from './kds-multi.mjs?v=20261219-kds-bulk-cancel-v1';
+import {createMultiKds} from './kds-multi.mjs?v=20261219-kds-one-cup-lines-v1';
 import {askReason,mountReasonChoices} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createCatalogAdmin} from './catalog-admin.js?v=20261218-custom-reward-claim-codes-v1';
 import {createOrderAudit} from './order-audit.js?v=20261125-cancelled-tabs-v35';
