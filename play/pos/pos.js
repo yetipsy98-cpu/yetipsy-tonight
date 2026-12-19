@@ -3,7 +3,7 @@ import {createMultiKds} from './kds-multi.mjs?v=20261219-kds-bulk-cancel-v1';
 import {askReason,mountReasonChoices} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createCatalogAdmin} from './catalog-admin.js?v=20261218-custom-reward-claim-codes-v1';
 import {createOrderAudit} from './order-audit.js?v=20261125-cancelled-tabs-v35';
-import {adjustmentPreview} from './adjustment-preview.mjs?v=20261125-cart-offers-v31';
+import {adjustmentPreview} from './adjustment-preview.mjs?v=20261219-owner-foc-zero-v1';
 import {createCategoryRail} from './category-rail.mjs?v=20261124-category-scroll-v30';
 import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mjs?v=20261124-pos-shop-v29';
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20261124-live-refresh-v27';
@@ -75,7 +75,7 @@ const msgMap={kds_claim_required:'已开启多人接单，请在吧台 KDS 接�
   coupon_no_longer_available:'奖品已失效，请让顾客再次核对',coupon_cart_item_missing:'赠饮／优惠商品已被修改，请检查订单',
   gamepass_mode_disabled:'Owner 已关闭 GamePass 发码',lucky_minimum_spend:'这张订单未达到 Lucky Box 最低有效消费',lucky_daily_budget_reached:'今日 Lucky Box 奖励预算已满，已发出的 QR 不受影响',gamepass_order_mode_mismatch:'这张订单已经绑定另一种游戏模式，不能更换玩法',lucky_box_already_opened:'顾客已打开礼物箱，无法重新生成这个 QR',lucky_requires_paid_pos:'Lucky Box 仅限有效 POS 付费订单',
   store_box_claim_already_active:'这个存酒箱已有领取码，请显示或先取消原码',store_box_already_claimed:'顾客已经领取这个存酒箱',store_box_product_not_configured:'Owner 尚未设置这个商品的存酒规则',store_box_after_payment_only:'订单完成出品并付款后才能生成存酒箱',store_box_request_already_active:'这个存酒箱已有叫酒请求',store_box_quantity_unavailable:'叫酒数量超过可用数量或单次上限',store_box_not_available:'这个存酒箱目前不能叫酒',cashier_or_owner_only:'只有 Cashier 或 Owner 可以暂停或恢复存酒箱'};
-Object.assign(msgMap,{only_one_code_per_order:'每张订单只能使用一个兑换码，请先移除当前兑换码。',manual_adjustment_cannot_combine_code:'已使用兑换码的订单不能再申请 FOC 或 Discount。',foc_item_required:'请选择要申请 FOC 的饮品。',discount_invalid:'请输入有效的折扣金额或百分比。',adjustment_zero_total:'FOC / Discount 不能把订单金额减到 RM0.00。',adjustment_request_pending:'这张购物车已有待审批申请，请先查看申请记录。',adjustment_price_changed:'商品价格已变化，请重新开单并提交申请。',adjustment_request_not_found:'找不到这项申请，请刷新 Owner 审批列表。',invalid_adjustment_request:'申请资料不正确，请检查后重试。',rejection_note_required:'拒绝申请时请填写原因。'});
+Object.assign(msgMap,{only_one_code_per_order:'每张订单只能使用一个兑换码，请先移除当前兑换码。',manual_adjustment_cannot_combine_code:'已使用兑换码的订单不能再申请 FOC 或 Discount。',foc_item_required:'请选择要申请 FOC 的饮品。',discount_invalid:'请输入有效的折扣金额或百分比。',adjustment_zero_total:'普通折扣需保留至少 RM0.01；全额免单请使用 FOC。',adjustment_request_pending:'这张购物车已有待审批申请，请先查看申请记录。',adjustment_price_changed:'商品价格已变化，请重新开单并提交申请。',adjustment_request_not_found:'找不到这项申请，请刷新 Owner 审批列表。',invalid_adjustment_request:'申请资料不正确，请检查后重试。',rejection_note_required:'拒绝申请时请填写原因。'});
 msgMap.cash_tender_insufficient='现金给付金额不足，请重新输入。';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'RM'+Number(v||0).toFixed(2);
