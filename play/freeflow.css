@@ -205,3 +205,9 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-proxy-warning>p{margin:7px 0;color:#e6e0cf;font-size:12px;line-height:1.5}
 .ff-proxy-warning>small{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff18;color:#b7c2af;font-size:10px;line-height:1.45}
 .ff-proxy-capacity-highlight{margin:2px 0 10px;padding:9px 10px;border:1px solid #e0c478b3;border-radius:9px;background:linear-gradient(110deg,#d9bb702b,#d9bb700d);color:#f2d99c;font-size:13px;font-weight:800;line-height:1.4;letter-spacing:.01em}
+
+/* Owner group order options can fold away on compact screens. */
+.ff-owner-options-toggle{min-height:36px;margin:0 8px 0 0;padding:7px 11px;border:1px solid #d6bd7955;border-radius:10px;background:#29352c;color:#e7d09a;font-size:12px;font-weight:750;white-space:nowrap}
+.ff-owner-options-panel[hidden]{display:none!important}
+.ff-owner-order-options .ff-owner-remember-setting{margin-top:4px;padding-top:12px;border-top:1px solid #d6bd7930}
+.ff-owner-order-options .ff-owner-remember-setting b{color:#f0d9a5}
