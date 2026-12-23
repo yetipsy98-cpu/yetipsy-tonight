@@ -186,8 +186,11 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 
 
 /* Keep the proxy-order switch beside the FreeFlow sheet title. */
-.bottom-sheet .ff-proxy-header-toggle{display:none;align-self:center;align-items:center;gap:7px;flex:none;margin:0 7px 0 auto;padding:7px 10px;min-height:35px;border:1px solid #d7ba7755;border-radius:11px;background:#d7ba7712;color:#e7d2a2;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
-.bottom-sheet:has(.ff-shop) .ff-proxy-header-toggle{display:flex}
-.bottom-sheet .ff-proxy-header-toggle:has(input:checked){background:#ddc18a;color:#172017;border-color:#efdaa8}
+.bottom-sheet .ff-proxy-header-actions{display:none;align-items:center;gap:8px;flex:none;margin:0 14px 0 auto}
+.bottom-sheet:has(.ff-shop) .ff-proxy-header-actions{display:flex}
+.bottom-sheet .ff-proxy-header-toggle{display:flex;align-items:center;gap:7px;flex:none;margin:0;padding:7px 10px;min-height:37px;border:1px solid #d7ba7780;border-radius:11px;background:linear-gradient(135deg,#3a3322,#282b24);color:#f0d9a3;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px #0003}
+.bottom-sheet .ff-proxy-header-toggle:has(input:checked){background:linear-gradient(115deg,#e9cf99,#cfae6a);color:#172017;border-color:#efdaa8}
 .bottom-sheet .ff-proxy-header-toggle input{width:18px;height:18px;margin:0;accent-color:#27382b}
+.bottom-sheet .ff-proxy-help-button{display:grid;place-items:center;width:30px;height:30px;min-width:30px;margin:0;padding:0;border:1px solid #d7ba7780;border-radius:50%;background:#2a332c;color:#f1dbab;font-size:16px;font-weight:800;line-height:1}
 .bottom-sheet .sheet-head>div{min-width:0}
+
