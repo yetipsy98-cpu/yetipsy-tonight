@@ -1,8 +1,11 @@
+Warning: truncated output (original token count: 36146)
+Total output lines: 910
+
 import {readBindingIntent,saveBindingIntent,clearBindingIntent} from './binding-intent.mjs?v=20261126-binding-continuation-v43';
 import {hasPendingGuestImport,readGuestCredential} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {createServiceBellClient} from './service-bell-client.mjs?v=20261111-history-entry-fix-v13';
 import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20261111-history-entry-fix-v13';
-import {createCustomerFreeflow} from './customer-freeflow.js?v=20261223-proxy-help-modal-v3';
+import {createCustomerFreeflow} from './customer-freeflow.js?v=20261223-proxy-help-popover-v5';
 import {createLuckyBox} from './lucky-box.js?v=20261013-lucky-v2';
 import {buildRewardStacks,rewardAvailability,rewardWindow} from './reward-stacks.js?v=20261009-rewards-v6-2';
 import {createRewardBindingEditor,isBoundReward} from './reward-binding.js?v=20261023-reward-min-zero-v1';
@@ -361,165 +364,7 @@ async function showBell(freeflowTableValue=''){const freeflowTable=String(freefl
  const types=bellConfig.types||[];sheetHtml('<div class="sheet-content customer-feature service-bell-flow"><div class="bell-form-intro"><span class="bell-feature-icon" aria-hidden="true">⌁</span><div><span class="member-code-kicker">SERVICE BELL</span><p id="bellFormIntro"></p></div></div><form id="bellForm"><p id="bellTableSource" class="tiny-help" hidden></p><fieldset class="bell-type-fieldset"><legend>'+(i18n.lang==='zh'?'需要什么协助？':'What do you need?')+'</legend><div id="bellTypes" class="bell-types"></div></fieldset><label class="bell-input-label"><span id="bellTableLabel"></span><input id="bellTableInput" maxlength="32" inputmode="text" autocomplete="off" placeholder="例如 A12" required></label><details class="table-guide"><summary id="bellGuideLabel"></summary><img src="./assets/table-number-guide.jpg" alt="Table number guide"></details><label id="bellNoteWrap" class="bell-input-label" hidden><span id="bellNoteLabel"></span><textarea id="bellNote" maxlength="50" rows="2" placeholder=""></textarea></label><p id="bellError" class="bell-inline-error" role="status" aria-live="polite"></p><button id="bellSubmit" class="button button-primary wide" type="submit"></button></form></div>');
  $('bellForm').dataset.freeflowTable=freeflowTable;$('bellFormIntro').textContent=freeflowTable?(i18n.lang==='zh'?'选择需要的协助，系统会使用本场 FreeFlow 桌号呼叫工作人员。':'Choose what you need. The service call will use this FreeFlow table.'):(i18n.lang==='zh'?'选择需要的协助，填写桌号后即可呼叫工作人员。':'Choose what you need and enter your table number to call staff.');$('bellTableLabel').textContent=i18n.lang==='zh'?'桌号':'Table number';$('bellGuideLabel').textContent=i18n.lang==='zh'?'不知道桌号？查看桌号指引':'Need help finding your table?';$('bellNoteLabel').textContent=i18n.lang==='zh'?'补充说明（选填）':'Add a note (optional)';$('bellSubmit').textContent=i18n.lang==='zh'?'呼叫工作人员':'Call staff';
  $('bellTableInput').value=freeflowTable||localStorage.getItem('yt-play-table')||'';if(freeflowTable){$('bellTableInput').required=false;$('bellTableInput').closest('.bell-input-label').hidden=true;$('bellForm').querySelector('.table-guide').hidden=true;$('bellTableSource').hidden=false;$('bellTableSource').textContent=(i18n.lang==='zh'?'使用 FreeFlow 桌号：':'Using FreeFlow table: ')+freeflowTable;}
- for(const t of types){const label=document.createElement('label');label.className='bell-type-option';const input=document.createElement('input');input.type='radio';input.name='bellType';input.value=t.id;input.required=true;input.onchange=()=>{$('bellNoteWrap').hidden=t.id!=='other';};const copy=document.createElement('span');copy.className='bell-type-copy';copy.textContent=i18n.lang==='zh'?t.zh:t.en;label.append(input,copy);$('bellTypes').append(label);}
- $('bellForm').onsubmit=e=>{e.preventDefault();const type=$('bellForm').querySelector('[name=bellType]:checked')?.value,table=freeflowTable||$('bellTableInput').value.trim();if(!type||!table)return;
-  pending(e.submitter,async()=>{const policy=await readLocationPolicy(db),position=await serviceLocation(policy.bell_gps_required);unpack(await bellRPC('yt_play_bell_call',{p_table:table,p_type:type,p_note:type==='other'?$('bellNote').value.trim():'',p_lat:position.lat,p_lng:position.lng}));if(!freeflowTable)localStorage.setItem('yt-play-table',table);await showBell(freeflowTable);}).catch(err=>{$('bellError').textContent=errorText(err);});};
-}
-async function openBellFromFreeflow(tableLabel=''){restoreFreeflowAfterBell=true;try{await showBell(tableLabel);}catch(error){restoreFreeflowAfterBell=false;throw error;}}
-function setupBell(){let button=$('customerServiceBell');if(button)return;button=document.createElement('button');button.id='customerServiceBell';button.type='button';button.className='customer-service-bell';button.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="customerServiceBellLabel"></span>';button.setAttribute('aria-label','Service Bell / 服务铃');button.onclick=()=>showBell().catch(e=>toast(errorText(e),true));document.body.append(button);$('customerServiceBellLabel').textContent=i18n.lang==='zh'?'服务铃':'Service';}
-function openRewardClaim(){openScanner('claim').catch(e=>toast(errorText(e),true));}
-async function manualClaimSubmit(){const raw=$('scanManual').value.trim();await previewClaim(raw);}
-async function openScanner(mode='claim'){
- showSheet(tr(mode==='redeem'?'scan_redeem_title':'scan_title'),'SCAN CODE');
- sheetHtml(`<div class="sheet-content"><div class="scan-frame" id="cameraFrame"><div class="scan-placeholder"><span>▣</span>${esc(tr('camera_start'))}</div></div><p class="scan-helper">${esc(tr('scan_help'))}</p><div class="sheet-sep"></div><label for="scanManual">${esc(tr('manual_code'))}</label><input id="scanManual" placeholder="${esc(tr('claim_placeholder'))}"/><button type="button" id="scanSubmit" class="button button-outline wide">${esc(tr('confirm_lookup'))}</button></div>`);
- $('scanSubmit').onclick=()=>pending($('scanSubmit'),async()=>{const raw=$('scanManual').value;if(!raw.trim())throw Error(tr('enter_code'));await stopScanner();await (mode==='redeem'?redeemScanValue(raw,'redeem'):previewClaim(raw));});
- if(!window.Html5Qrcode){try{await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');}catch(e){$('cameraFrame').innerHTML='<div class="scan-placeholder"><span>▣</span>'+esc(tr('camera_load_failed'))+'</div>';return;}}
- if($('sheetBackdrop').classList.contains('hide'))return;
- try{
-  $('cameraFrame').replaceChildren();const element=document.createElement('div');element.id='ytScannerCamera';element.style.width='100%';$('cameraFrame').append(element);
-  const formats=window.Html5QrcodeSupportedFormats;
-  scanner=new window.Html5Qrcode('ytScannerCamera',{formatsToSupport:[formats.QR_CODE,formats.CODE_128],verbose:false});
-  await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:Math.min(245,Math.max(155,innerWidth-110)),height:180}},async text=>{
-   if(!scannerRunning)return;scannerRunning=false;await stopScanner();try{await (mode==='redeem'?redeemScanValue(text,'redeem'):previewClaim(text));}catch(e){toast(errorText(e),true);}
-  });scannerRunning=true;
- }catch(e){$('cameraFrame').innerHTML='<div class="scan-placeholder"><span>▣</span>'+esc(tr('camera_start_failed'))+'</div>';scanner=null;scannerRunning=false;}
-}
-async function stopScanner(){if(!scanner)return;const live=scanner;scanner=null;try{await live.stop();}catch{}try{await live.clear();}catch{}scannerRunning=false;}
-async function showSimpleSuccess(title,reward,sub){showSheet(title,'REWARD SAVED');sheetHtml(`<div class="sheet-content"><div class="game-arena"><div class="game-result-star">✳</div><div class="game-result-name">${esc(reward)}</div><div class="game-result-sub">${esc(sub)}</div></div><button id="successWallet" class="button button-primary wide">查看我的奖励 ↗</button></div>`);$('successWallet').onclick=()=>{closeSheet();navigate('wallet');};}
-
-const symbols={'moon-dice':'⚄','mystery-card':'✦','mystery-box':'◈','reaction-test':'⚡','stop-the-bar':'◎'};
-const titles={'moon-dice':['幸运骰子','SHAKE YOUR LUCK'],'mystery-card':['神秘翻牌','CHOOSE YOUR DESTINY'],'mystery-box':['神秘礼盒','UNBOX A SURPRISE'],'reaction-test':['反应挑战','BEAT YOUR REFLEX'],'stop-the-bar':['精准挑战','FIND THE PERFECT SPOT']};
-const gameTips={
- 'moon-dice':'亲手摇动五颗骰子，等待骰盅停下来，数数你摇出了多少颗「1」。',
- 'mystery-card':'六张好运签，只有一次选择机会。翻开属于你的今日签语。',
- 'mystery-box':'从五份神秘礼盒中选一个，再亲手打开，看看藏着什么惊喜讯息。',
- 'reaction-test':'挑战三回合反应力。等按钮变绿再点击，记录你的最佳反应时间。',
- 'stop-the-bar':'三次机会，把移动的光标停在金色目标区，挑战最高精准度。'
-};
-let gameAudioOn=false, gameAudioCtx=null;
-try{gameAudioOn=localStorage.getItem('yt-play-game-sound')==='on';}catch{}
-function gameHaptic(ms=24){try{navigator.vibrate?.(ms);}catch{}}
-function gameSound(kind='tap'){
- if(!gameAudioOn)return;
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  gameAudioCtx??=new AC();if(gameAudioCtx.state==='suspended')gameAudioCtx.resume().catch(()=>{});
-  const notes=kind==='win'?[660,880,990]:kind==='tick'?[425]:kind==='stop'?[540,690]:[480,610];
-  notes.forEach((freq,i)=>{const t=gameAudioCtx.currentTime+i*.105,osc=gameAudioCtx.createOscillator(),gain=gameAudioCtx.createGain();osc.type='sine';osc.frequency.setValueAtTime(freq,t);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.055,t+.018);gain.gain.exponentialRampToValueAtTime(.0001,t+.18);osc.connect(gain).connect(gameAudioCtx.destination);osc.start(t);osc.stop(t+.19);});
- }catch{}
-}
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function stageMeta(step='01',label='PLAY'){return `<div class="yt-play-top"><span class="yt-play-step">${esc(step)} / 03</span><span class="yt-play-kicker">${esc(label)}</span><button type="button" id="ytSoundToggle" class="yt-sound-toggle" aria-label="切换游戏音效">${gameAudioOn?'♪ 声音开':'♪ 静音'}</button></div>`;}
-function attachSound(){const button=$('ytSoundToggle');if(!button)return;button.onclick=()=>{gameAudioOn=!gameAudioOn;try{localStorage.setItem('yt-play-game-sound',gameAudioOn?'on':'off');}catch{}button.textContent=gameAudioOn?'♪ 声音开':'♪ 静音';gameSound();};}
-function arena(label,visual,foot=''){
- $('sheetBody').innerHTML=`<div class="sheet-content yt-play-content">${stageMeta('02','NOW PLAYING')}<div class="game-arena yt-premium-arena"><div class="yt-orbit yt-orbit-one"></div><div class="yt-orbit yt-orbit-two"></div><div class="arena-label">${esc(label)}</div><div id="gameVisual" class="yt-game-visual">${visual}</div><div class="game-foot" id="gameFoot" aria-live="polite">${esc(foot)}</div></div><p class="tiny-help yt-game-hint" id="gameProgress">互动结束后会先展示本局结果，奖品将在你点击揭晓后出现。</p></div>`;
- attachSound();return $('gameVisual');
-}
-function foot(text){const el=$('gameFoot');if(el)el.textContent=text;}
-async function chooseGame(pass){
- await loadGames();const ids=unpack(await db.from('campaign_games').select('game_id').eq('campaign_id',pass.campaign_id)).map(x=>x.game_id);
- const available=state.games.filter(g=>ids.includes(g.id));if(!available.length)throw Error('该活动暂时没有开放的游戏');
- showSheet('选一场今晚的小游戏','ONE PASS · YOUR CHOICE');
- const root=document.createElement('div');root.className='sheet-content yt-game-selection';root.innerHTML='<div class="yt-selection-header"><div class="yt-mini-symbol">✳</div><h2>挑一个，玩出今晚的故事。</h2><p>有效至 '+esc(fmt(pass.expires_at))+'</p></div><div class="choice-grid yt-choice-grid" id="gameChoices"></div>';
- for(const g of available){const b=document.createElement('button');b.className='choice-card yt-choice-card';b.innerHTML=`<span class="yt-choice-number">${String(available.indexOf(g)+1).padStart(2,'0')}</span><span class="symbol">${symbols[g.slug]||'✦'}</span><strong>${esc(titles[g.slug]?.[0]||g.title)}</strong><small>${esc(titles[g.slug]?.[1]||'YETIPSY PLAY')}</small><p>${esc(gameTips[g.slug]||'开启一份属于你的惊喜。')}</p>`;b.onclick=()=>showGameIntro(pass,g);root.querySelector('#gameChoices').append(b);}
- const later=document.createElement('button');later.type='button';later.className='button button-outline wide';later.textContent='稍后再玩 · 存到我的游戏';later.onclick=()=>{closeSheet();navigate('home');toast('已存好，可从「我的游戏」继续，3天内有效');};root.append(later);$('sheetBody').append(root);
-}
-function showGameIntro(pass,g){
- showSheet(titles[g.slug]?.[0]||g.title,'READY TO PLAY');
- sheetHtml(`<div class="sheet-content yt-game-intro">${stageMeta('01','GET READY')}<div class="yt-intro-orb"><span>${symbols[g.slug]||'✦'}</span></div><div class="yt-eyebrow">${esc(titles[g.slug]?.[1]||'YETIPSY PLAY')}</div><h2>${esc(titles[g.slug]?.[0]||g.title)}</h2><p>${esc(gameTips[g.slug]||'开启你的小游戏体验。')}</p><div class="yt-rule-note">${esc(g.slug==='moon-dice'?'摇动五颗骰子，等待骰盅停稳后查看本局结果。':g.mode==='skill'?'连续完成三回合，系统会保存本局成绩并显示结果。':'从面前的选项中挑一个，确认后亲手翻开。')} 完成后再领取本局结果。</div><div id="ytDynamicRules" class="yt-game-prize-map"><span>正在加载玩法…</span></div><button id="ytStartActualGame" type="button" class="button button-primary wide yt-primary-action">开始游戏 <span>↗</span></button><button id="ytGameBoard" type="button" class="button button-outline wide">查看这款游戏的排行榜 ↗</button><button id="ytBackToGames" type="button" class="button button-outline wide">换一个游戏</button></div>`);
- attachSound();loadGameRules(pass,g).catch(e=>{const el=$('ytDynamicRules');if(el)el.textContent='规则正在更新，请从「奖品与玩法」查看。';});$('ytStartActualGame').onclick=e=>pending(e.currentTarget,()=>startGame(pass,g)).catch(()=>{});$('ytBackToGames').onclick=()=>chooseGame(pass).catch(e=>toast(errorText(e),true));$('ytGameBoard').onclick=()=>showLeaderboard(g.slug).catch(e=>toast(errorText(e),true));
-}
-function diceElement(n){const patterns={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};return `<div class="dice-cube">${(patterns[n]||[]).map(i=>`<i class="pip p${i}"></i>`).join('')}</div>`;}
-function diceResult(tier,seed=''){
- // Repeating the same server session gives the same five faces; prize tier remains server-authoritative.
- let value=2166136261;for(const c of String(seed)+':'+tier){value=Math.imul(value^c.charCodeAt(0),16777619)>>>0;}
- const rand=()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;};
- const n=tier==='R5'?5:tier==='R4'?4:tier==='R3'?3:Math.floor(rand()*3);
- const a=Array(n).fill(1);while(a.length<5)a.push(2+Math.floor(rand()*5));for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
-}
-function actionOnce(node,callback,timeout=50000){return new Promise(resolve=>{
- let settled=false;const timer=setTimeout(()=>end(true),timeout);
- function end(automatic=false){if(settled)return;settled=true;clearTimeout(timer);node.disabled=true;resolve(callback(automatic));}
- node.onclick=()=>{gameHaptic();gameSound('tap');end(false);};
-});}
-async function playDice(tier,sessionId){
- const faces=diceResult(tier,sessionId);
- const v=arena('MOON DICE · 五颗幸运骰子',`<div class="yt-dice-shaker"><div class="yt-shaker-shine"></div><span>YE·TIPSY</span><small>GOOD LUCK</small></div><div class="yt-dice-surface" id="ytDiceSurface"><div class="dice-collection">${[1,2,3,4,5].map(diceElement).join('')}</div></div><button type="button" id="ytShake" class="button button-primary wide yt-play-main-button">摇动骰盅 <span>⚄</span></button>`,'轻点骰盅，摇出属于你的数字');
- const shaker=v.querySelector('.yt-dice-shaker'),button=v.querySelector('#ytShake');
- await actionOnce(button,()=>null);button.textContent='正在摇骰…';shaker.classList.add('is-shaking');v.querySelectorAll('.dice-cube').forEach((d,i)=>{d.classList.add('spin');d.style.animationDelay=(i*75)+'ms';});
- foot('骰子正在滚动…');await sleep(1800);shaker.classList.add('is-lifted');await sleep(650);
- const row=v.querySelector('.dice-collection');row.innerHTML=faces.map(diceElement).join('');row.classList.add('yt-dice-landed');
- const count=faces.filter(n=>n===1).length;foot(`摇出 ${count} 颗「1」 · 已记录本局点数`);gameHaptic(50);gameSound('stop');await sleep(950);
- return diceLocalResult(tier,sessionId);
-}
-function diceLocalResult(tier,sessionId){const faces=diceResult(tier,sessionId),count=faces.filter(n=>n===1).length;
- return {headline:`${count} 颗「1」`,kicker:'LUCKY DICE RESULT',detail:`五颗骰子已停稳 · ${count} / 5 颗「1」`,visual:`<div class="yt-result-dice">${faces.map(diceElement).join('')}</div>`,rule:'每颗骰子的结果对应公开的奖励档位，中奖概率只由本游戏的独立奖池决定。',score:count};
-}
-const cardFortunes=['上上签 · 今夜好事正在靠近。','好运签 · 你选的路会有惊喜。','桃花签 · 今晚有人记得你的笑。','贵人签 · 会有人为你带来好消息。','勇气签 · 先迈一步，好运才会出现。','如愿签 · 心里想的事，正在慢慢成真。'];
-function mysteryGiftMarkup(index){
- const key=`ytGift${index}`;
- return `<svg class="yt-gift-art" xmlns="http://www.w3.org/2000/svg" width="120" height="142" viewBox="0 0 120 142" aria-hidden="true" focusable="false">
- <defs><linearGradient id="${key}Body" x2="1" y2="1"><stop stop-color="#537160"/><stop offset=".5" stop-color="#284c3a"/><stop offset="1" stop-color="#142f25"/></linearGradient><linearGradient id="${key}Gold" x2=".8" y2="1"><stop stop-color="#fff0bd"/><stop offset=".45" stop-color="#dcb572"/><stop offset="1" stop-color="#947044"/></linearGradient><radialGradient id="${key}Light"><stop stop-color="#fff3c1" stop-opacity=".9"/><stop offset="1" stop-color="#e8bd6e" stop-opacity="0"/></radialGradient></defs>
- <ellipse class="yt-gift-shadow" cx="60" cy="130" rx="39" ry="7" fill="#000" opacity=".35"/>
- <ellipse class="yt-gift-light" opacity="0" cx="60" cy="78" rx="57" ry="58" fill="url(#${key}Light)"/>
- <path d="M21 64 60 77 99 64 99 111Q99 116 94 118L62 130Q60 131 57 130L25 119Q21 117 21 113Z" fill="url(#${key}Body)" stroke="#bca675" stroke-width=".8"/>
- <path d="m60 77 39-13v47q0 5-5 7l-34 13Z" fill="#09291f" opacity=".45"/>
- <path d="m47 73 14 5v52l-14-5Z" fill="url(#${key}Gold)"/><path d="m60 78 12-4v52l-12 5Z" fill="#b48b50"/>
- <path d="m27 86 13 5m-13 4 13 5m37-9 13-5m-13 14 13-5" stroke="#e4d6a2" stroke-opacity=".13"/>
- <g class="yt-gift-lid"><path d="M16 57 58 42Q60 41 63 42L104 56 104 69 61 85 16 70Z" fill="url(#${key}Gold)" stroke="#f7dca4" stroke-width=".8"/><path d="m16 57 44 15 44-16-43-14Z" fill="#e7cb92"/><path d="m60 72 44-16v13L61 85Z" fill="#a17c49"/><path d="m49 45 13-4 43 15-13 5ZM16 57l13-5 44 15-13 5Z" fill="#fff0c0" opacity=".85"/>
- <path d="M60 49C31 48 29 23 45 29c10 4 15 20 15 20Zm1 0c28-4 28-28 13-21-9 4-13 21-13 21Z" fill="url(#${key}Gold)" stroke="#ffe6b0" stroke-width="1.3"/><path d="m57 46-9 14 12-4 10 5-7-16" fill="#d4ab68"/><ellipse cx="60" cy="47" rx="6" ry="4" fill="#ffe6a8"/></g>
- <path class="yt-gift-spark" opacity="0" d="m60 18 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#fff1be"/>
- </svg><span class="yt-gift-number">${String(index+1).padStart(2,'0')}</span>`;
-}
-async function playPick(isCard,session,progress={},game={}){
- const count=Math.max(3,Math.min(8,Number(game.choice_count||(isCard?6:5)))),fortunes=isCard&&Array.isArray(game.fortune_texts)&&game.fortune_texts.length===count?game.fortune_texts:cardFortunes.slice(0,count);
- const markup=Array.from({length:count},(_,i)=>isCard?`<button class="foil-card yt-pick-card" data-pick="${i}" aria-label="选择第${i+1}张牌"><span>✳</span><small>YETIPSY</small><em>0${i+1}</em></button>`:`<button class="gift-box yt-pick-box" data-pick="${i}" aria-label="选择第${i+1}个礼盒">${mysteryGiftMarkup(i)}</button>`).join('');
- const v=arena(isCard?'MYSTERY CARD · 命运翻牌':'MYSTERY BOX · 惊喜盲盒',`<div class="yt-pick-intro">${isCard?'你会选中哪一张命运牌？':'挑选今晚属于你的神秘礼盒。'}</div><div class="game-picks yt-game-picks">${markup}</div><div id="ytPickSignature" class="yt-pick-signature"></div>`,'只有一次选择 · 点击其中一个');
- if(!isCard){v.closest('.yt-premium-arena').classList.add('yt-mystery-arena');v.querySelector('.yt-game-picks').classList.add('yt-mystery-picks');v.querySelector('.yt-pick-intro').innerHTML='<span class="yt-box-eyebrow">A LITTLE MYSTERY, JUST FOR YOU</span><strong>今晚的惊喜，由你开启</strong><small>凭直觉，挑选一个礼盒</small>'; }
- const buttons=[...v.querySelectorAll('[data-pick]')];
- const selected=progress.choice!=null?Number(progress.choice)-1:await new Promise((resolve,reject)=>{
-  let done=false;const timeout=setTimeout(()=>onPick(Math.floor(Math.random()*count),true),50000);
-  function onPick(n,auto=false){if(done)return;done=true;clearTimeout(timeout);buttons.forEach((b,i)=>{b.disabled=true;if(i===n)b.classList.add('selected');else b.classList.add('dimmed');});foot(auto?'已为你自动打开一个选择':'你的选择已经锁定');gameHaptic(40);gameSound('tick');gameCheckpoint(session,'pick',n+1).then(()=>resolve(n)).catch(reject);}
-  buttons.forEach((b,i)=>b.onclick=()=>onPick(i));
- });
- await sleep(600);
- buttons.forEach((b,i)=>{b.disabled=true;b.classList.add(i===selected?'selected':'dimmed');});const selectedButton=buttons[selected];
- if(isCard){const fortune=fortunes[selected]||cardFortunes[selected%cardFortunes.length],title=fortune.split('·')[0].trim()||'好运签';selectedButton.querySelector('span').textContent='签';selectedButton.querySelector('small').textContent=title;selectedButton.classList.add('yt-flipped');v.querySelector('#ytPickSignature').innerHTML=`<span>✳</span><b>${esc(fortune)}</b>`;foot('好运签已翻开 · 收下今日签语');}
- else {selectedButton.classList.add('yt-open-box');v.querySelector('#ytPickSignature').innerHTML='<span>✧</span><b>一份惊喜，已经被你唤醒。</b>';foot('礼盒开启 · 星光已经点亮');}
- await sleep(1500);
- const signature=isCard?(fortunes[selected]||cardFortunes[selected%cardFortunes.length]):'礼盒已开启，惊喜等待你拆封。';
- return {headline:isCard?`第 ${selected+1} 张 · 命运卡`:`第 ${selected+1} 号 · 神秘礼盒`,kicker:isCard?'YOUR FORTUNE CARD':'YOUR MYSTERY BOX',detail:signature,visual:`<div class="yt-result-symbol">${isCard?'✳':'✧'}</div><span class="yt-result-serial">0${selected+1} / 0${count}</span>`,rule:'选号和签语是游戏互动，奖励在本游戏独立奖池中随机抽出。幸运等级作为个人纪录。',score:null};
-}
-async function reactionRound(v,round){
- const button=v.querySelector('#reactionTap');const roundEl=v.querySelector('#ytReactionRound');roundEl.textContent=`ROUND ${round} / 3`;button.classList.remove('go','too-soon','yt-result-tapped');button.disabled=false;button.textContent='WAIT…';foot(`第 ${round} 回合 · 变绿才点击`);
- return await new Promise(resolve=>{
-  let done=false,greenAt=0;
-  const timer=setTimeout(()=>{if(done)return;greenAt=performance.now();button.classList.add('go');button.textContent='TAP NOW!';gameSound('tick');},1050+Math.random()*1550);
-  const expire=setTimeout(()=>finish(null,'TIME OUT'),7800);
-  function finish(value,label){if(done)return;done=true;clearTimeout(timer);clearTimeout(expire);button.disabled=true;button.classList.add('yt-result-tapped');button.textContent=label;foot(label==='FALSE START'?'抢跑！下一回合再试':label==='TIME OUT'?'超时！下一回合再试':`本回合反应 ${value} ms`);gameHaptic(30);gameSound('stop');resolve(value);}
-  button.onclick=()=>{if(!greenAt)return finish(null,'FALSE START');const elapsed=Math.max(1,Math.round(performance.now()-greenAt));finish(elapsed,`${elapsed} ms`);};
- });
-}
-async function playReaction(session,progress={}){
- const v=arena('REACTION LAB · 三回合',`<div id="ytReactionRound" class="yt-round-count">READY / 3</div><div class="yt-reaction-ring"><button id="reactionTap" class="reaction-button" type="button" disabled>READY?</button></div><div class="yt-round-history" id="ytReactionScores"><span>01 —</span><span>02 —</span><span>03 —</span></div><button id="ytBeginReaction" class="button button-primary wide yt-play-main-button">开始挑战</button>`,'三回合中取最佳成绩 · 按钮变绿才点击');
- const results=[...(progress.rounds||[])];for(let i=0;i<results.length;i++)v.querySelector('#ytReactionScores').children[i].textContent=`0${i+1} ${results[i]==null?'—':results[i]+'ms'}`;
- if(results.length<3){v.querySelector('#ytBeginReaction').textContent=results.length?'继续剩余 '+(3-results.length)+' 回合':'开始挑战';await actionOnce(v.querySelector('#ytBeginReaction'),()=>null);}v.querySelector('#ytBeginReaction').remove();
- for(let i=results.length+1;i<=3;i++){await gameCheckpoint(session,'begin',i);const score=await reactionRound(v,i);await gameCheckpoint(session,'finish',i,score);results.push(score);v.querySelector('#ytReactionScores').children[i-1].textContent=`0${i} ${score==null?'—':score+'ms'}`;if(i<3)await sleep(1100);}
- const valid=results.filter(x=>x!==null),best=valid.length?Math.min(...valid):null;
- return {headline:best===null?'挑战完成':`${best} ms`,kicker:'YOUR BEST REACTION',detail:best===null?'三回合完成 · 继续练习会更准':best<=220?'极限反应，漂亮！':best<=380?'出手很快，继续保持！':'稳稳发挥，完成三回合。',visual:`<div class="yt-result-ranks">${results.map((s,i)=>`<div><span>ROUND 0${i+1}</span><strong>${s==null?'—':s+' ms'}</strong></div>`).join('')}</div>`,rule:'三回合已完成，系统已记录本局最佳反应。',score:best};
-}
-async function stopRound(v,round){
- const track=v.querySelector('.bar-track'),marker=v.querySelector('.bar-marker'),btn=v.querySelector('#stopBtn');
- v.querySelector('#ytBarRound').textContent=`ROUND ${round} / 3`;foot(`第 ${round} 回合 · 在中央金色区按 STOP`);
- btn.disabled=false;btn.textContent=`STOP · 第 ${round} 次`;marker.style.left='0%';
- const start=performance.now();let raf=0,position=0,done=false;return await new Promise(resolve=>{
-  function tick(now){if(done)return;const phase=((now-start)/(1550-(round-1)*230))%2;position=phase<=1?phase:2-phase;marker.style.left=`${position*100}%`;raf=requestAnimationFrame(tick);}
-  function finish(){if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(timeout);btn.disabled=true;const score=Math.max(0,Math.round((1-Math.abs(.5-position)*2)*100));btn.textContent=`${score}% ACCURACY`;foot(`第 ${round} 回合 · 精准度 ${score}%`);track.classList.toggle('yt-perfect',score>=90);gameHaptic(35);gameSound('stop');resolve(score);}
-  raf=requestAnimationFrame(tick);btn.onclick=finish;const timeout=setTimeout(finish,6500);
- });
-}
-async function playStopBar(session,progress={}){
- const v=arena('STOP THE BAR · 三回合',`<div class="yt-round-count" id="ytBarRound">READY / 3</div><div class="yt-bar-container"><div class="bar-track"><div class="bar-target"></div><div class="bar-marker" id="marker"></div></div><div class="yt-bar-ticks"><span>0</span><span>PERFECT</span><span>100</span></div></div><button class="button button-primary wide yt-play-main-button" id="stopBtn" type="button" disabled>READY</button><button class="button button-outline wide" id="ytBeginBar">开始三次挑战</button><div class="yt-round-history" id="ytBarScores"><span>01 —</span><span>02 —</span><span>03 —</span></div>`,'按 STOP 停在中央金色目标区');
+ for(const t of types){const label=document.createElement('label');label.className='bell-type-opti…6146 tokens truncated…Y</button><button class="button button-outline wide" id="ytBeginBar">开始三次挑战</button><div class="yt-round-history" id="ytBarScores"><span>01 —</span><span>02 —</span><span>03 —</span></div>`,'按 STOP 停在中央金色目标区');
  const scores=[...(progress.rounds||[])].map(x=>Number(x||0));for(let i=0;i<scores.length;i++)v.querySelector('#ytBarScores').children[i].textContent=`0${i+1} ${scores[i]}%`;
  if(scores.length<3){v.querySelector('#ytBeginBar').textContent=scores.length?'继续剩余 '+(3-scores.length)+' 回合':'开始三次挑战';await actionOnce(v.querySelector('#ytBeginBar'),()=>null);}v.querySelector('#ytBeginBar').remove();
  for(let i=scores.length+1;i<=3;i++){await gameCheckpoint(session,'begin',i);const score=await stopRound(v,i);await gameCheckpoint(session,'finish',i,score);scores.push(score);v.querySelector('#ytBarScores').children[i-1].textContent=`0${i} ${score}%`;if(i<3){await sleep(1050);v.querySelector('.bar-track').classList.remove('yt-perfect');}}
