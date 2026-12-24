@@ -1,7 +1,7 @@
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 // Cashier and Owner additions for Play. No direct browser writes to upgrade tables.
-export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=>false,qrLibrary,getOrders,refreshOrders,onMemberBound}){
+export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=>false,playBellSound=()=>{},qrLibrary,getOrders,refreshOrders,onMemberBound}){
  const $=id=>document.getElementById(id);
  const rpc=async(name,args={})=>{const {data,error}=await db.rpc(name,args);if(error)throw error;return data;};
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,11 +12,13 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
  const bellTime=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleString('zh-MY',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});};
  function mount(){
   if(!$('playBindDialog')){const dialog=document.createElement('div');dialog.id='playBindDialog';dialog.className='play-bind-overlay hidden';document.body.append(dialog);dialog.onclick=e=>{if(e.target===dialog)dialog.classList.add('hidden');};}
-  if(!$('tab-bell')){const pane=document.createElement('section');pane.id='tab-bell';pane.className='tab-view hidden';pane.innerHTML=`<article class="card bell-workspace"><header class="bell-header"><div><p class="kicker">SERVICE BELL · 服务看板</p><h2>服务铃</h2><p class="bell-subtitle">顾客呼叫，及时回应。</p></div><div class="bell-header-actions"><span class="bell-audio-badge">仅 Cashier 语音提醒</span><button type="button" class="quiet" id="bellRefresh">刷新呼叫 ↻</button></div></header><div id="bellOverview" class="bell-overview"></div><div class="bell-section-heading"><h3>待处理呼叫 <span id="bellPendingCount">0</span></h3><small>按呼叫时间排列 · 最早优先</small></div><div id="bellQueue" class="bell-board"></div><details class="bell-history"><summary><span>服务记录与响应统计</span><small>展开查看</small></summary><div id="bellHistory"></div></details></article>`;
+  if(!$('tab-bell')){const pane=document.createElement('section');pane.id='tab-bell';pane.className='tab-view hidden';pane.innerHTML=`<article class="card bell-workspace"><header class="bell-header"><div><p class="kicker">SERVICE BELL · 服务看板</p><h2>服务铃</h2><p class="bell-subtitle">顾客呼叫，及时回应。</p></div><div class="bell-header-actions"><span class="bell-audio-badge">Cashier 声音提醒</span><button type="button" class="quiet" id="bellSoundPreview">试听提醒</button><button type="button" class="quiet" id="bellRefresh">刷新呼叫 ↻</button></div></header><div id="bellOverview" class="bell-overview"></div><div class="bell-section-heading"><h3>待处理呼叫 <span id="bellPendingCount">0</span></h3><small>按呼叫时间排列 · 最早优先</small></div><div id="bellQueue" class="bell-board"></div><details class="bell-history"><summary><span>服务记录与响应统计</span><small>展开查看</small></summary><div id="bellHistory"></div></details></article>`;
    ($('tab-orders')?.parentElement||$('dashboard')).append(pane);
+   if($('bellSoundPreview'))$('bellSoundPreview').onclick=()=>{lastAnnouncementAt=0;announce();};
    $('bellRefresh').onclick=async()=>{const button=$('bellRefresh');button.disabled=true;try{await poll();}finally{button.disabled=false;}};
    $('bellHistory')?.closest('details')?.addEventListener('toggle',event=>{if(event.currentTarget.open)poll();});
   }
+  $('bellSoundPreview')?.classList.toggle('hidden',!isCashierAccount());
   if(!$('serviceBellBanner')){const banner=document.createElement('aside');banner.id='serviceBellBanner';banner.className='service-bell-banner hidden';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');banner.innerHTML='<span class="service-bell-banner-icon" aria-hidden="true">!</span><div class="service-bell-banner-copy"><strong>有顾客正在呼叫服务</strong><p id="serviceBellBannerText"></p></div><button type="button" class="quiet" id="serviceBellBannerOpen">处理服务铃 →</button>';document.querySelector('#dashboard .intro')?.after(banner);$('serviceBellBannerOpen').onclick=()=>document.querySelector('#nav [data-tab="bell"]')?.click();}
   if(isOwner()&&!$('playBellSettingsCard')){
    const service=$('playBellSettingsRoot'),member=$('playInviteSettingsRoot');
@@ -65,12 +67,12 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
   const zh=prompt('中文名称',t?.label_zh||'');if(zh===null)return;const en=prompt('English name',t?.label_en||'');if(en===null)return;
   const sortText=prompt('排序数字（越小越靠前）',String(t?.sort_order??99));if(sortText===null)return;const sort=Number(sortText);if(!Number.isInteger(sort))return notice('排序必须是整数',true);
   const active=confirm('确认启用此服务类型？选择取消则保存为关闭');try{await rpc('yt_play_bell_type_save',{p_id:id,p_zh:zh,p_en:en,p_sort:sort,p_enabled:active});await loadSettings();}catch(e){notice(e.message,true);}}
- async function announce(){if(!isCashierAccount()||!window.speechSynthesis)return;if(Date.now()-lastAnnouncementAt<2500)return;lastAnnouncementAt=Date.now();window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance('顾客需要服务');utterance.lang='zh-CN';window.speechSynthesis.speak(utterance);}
+ async function announce(){if(!isCashierAccount())return;if(Date.now()-lastAnnouncementAt<2500)return;lastAnnouncementAt=Date.now();playBellSound();try{const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;if(!synth||!Utterance)return;const utterance=new Utterance('顾客需要服务');utterance.lang='zh-CN';utterance.volume=1;synth.cancel();synth.resume?.();synth.speak(utterance);}catch{}}
  const bellRefreshGate=createRefreshGate(pollOnce);
  function clear(){bellEpoch++;bellRefreshGate.clear();seen.clear();settings=null;staffSettingsLoaded=false;lastAnnouncementAt=0;acknowledging.clear();}
  function poll(){return bellRefreshGate.request();}
  async function pollOnce(){if(!isCashier()&&!isOwner())return;const epoch=bellEpoch;try{
-  if(!staffSettingsLoaded){const basic=await rpc('yt_play_bell_staff_config');if(epoch!==bellEpoch)return;settings={...settings,...basic};staffSettingsLoaded=true;}
+  if(!staffSettingsLoaded){try{const basic=await rpc('yt_play_bell_staff_config');if(epoch!==bellEpoch)return;settings={...settings,...basic};staffSettingsLoaded=true;}catch(error){console.warn('Service bell settings:',error?.message||error);}}
   const rows=await rpc('yt_play_bell_list'),pending=rows.filter(r=>r.status==='pending').sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)),now=Date.now();if(epoch!==bellEpoch)return;let shouldAnnounce=false;
   for(const row of pending){const last=seen.get(row.id)||0;if(now-last>=((settings?.bell_remind_seconds||30)*1000)){seen.set(row.id,now);shouldAnnounce=true;}}
   if(shouldAnnounce){if(isCashierAccount())announce();}
