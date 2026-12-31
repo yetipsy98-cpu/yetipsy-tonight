@@ -1,4 +1,4 @@
-import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-kds-overdue-v2';
+import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-voice-queue-v1';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,6 +89,11 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  function refresh(){return gate.request();}
  function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&isKdsVisible()&&!document.hidden)refresh().catch(()=>{});},5000);}
  function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminderPanel?.remove();reminderPanel=null;reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
+ function isOverdueGroup(key){
+  if(!isActive()||!data||data.overdue_voice_enabled===false)return false;
+  const threshold=(Number(data.overdue_threshold_minutes)||5)*60000,now=Date.now();
+  return (data.targets||[]).some(t=>t.kind+':'+t.parent===key&&Number.isFinite(Date.parse(t.created_at))&&now-Date.parse(t.created_at)>=threshold&&(t.units||[]).some(u=>u.state!=='served'));
+ }
  const servedCount=(kind,id)=>data?.targets?.find(t=>t.kind===kind&&t.target===id)?.units?.filter(u=>u.state==='served').length||0;
- return {start,refresh,clear,servedCount};
+ return {start,refresh,clear,servedCount,isOverdueGroup};
 }

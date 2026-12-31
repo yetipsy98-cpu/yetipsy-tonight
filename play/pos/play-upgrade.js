@@ -6,7 +6,7 @@ export function serviceBellSpeech(rows=[]){
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 // Cashier and Owner additions for Play. No direct browser writes to upgrade tables.
-export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=>false,playBellSound=()=>{},qrLibrary,getOrders,refreshOrders,onMemberBound}){
+export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=>false,queueVoice=()=>{},pruneVoice=()=>{},playBellSound=()=>{},qrLibrary,getOrders,refreshOrders,onMemberBound}){
  const $=id=>document.getElementById(id);
  const rpc=async(name,args={})=>{const {data,error}=await db.rpc(name,args);if(error)throw error;return data;};
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -91,7 +91,14 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
   const zh=prompt('中文名称',t?.label_zh||'');if(zh===null)return;const en=prompt('English name',t?.label_en||'');if(en===null)return;
   const sortText=prompt('排序数字（越小越靠前）',String(t?.sort_order??99));if(sortText===null)return;const sort=Number(sortText);if(!Number.isInteger(sort))return notice('排序必须是整数',true);
   const active=confirm('确认启用此服务类型？选择取消则保存为关闭');try{await rpc('yt_play_bell_type_save',{p_id:id,p_zh:zh,p_en:en,p_sort:sort,p_enabled:active});await loadSettings();}catch(e){notice(e.message,true);}}
- async function announce(rows=[]){if(!isCashierAccount())return;if(Date.now()-lastAnnouncementAt<2500)return;lastAnnouncementAt=Date.now();playBellSound();try{const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;if(!synth||!Utterance)return;if(settings?.bell_voice_enabled===false)return;const utterance=new Utterance(serviceBellSpeech(rows));utterance.lang='zh-CN';utterance.volume=1;synth.cancel();synth.resume?.();synth.speak(utterance);}catch{}}
+ async function announce(rows=[]){
+  if(!isCashierAccount())return;
+  if(Date.now()-lastAnnouncementAt>=2500){lastAnnouncementAt=Date.now();playBellSound();}
+  if(settings?.bell_voice_enabled===false)return;
+  for(const row of rows)queueVoice({key:'bell:'+String(row.id||'preview'),priority:0,text:serviceBellSpeech([row]),
+   isValid:()=>isCashierAccount()&&settings?.bell_voice_enabled!==false&&(!row.id||seen.has(row.id))});
+ }
+
  const bellRefreshGate=createRefreshGate(pollOnce);
  function clear(){bellEpoch++;bellRefreshGate.clear();seen.clear();settings=null;staffSettingsLoaded=false;lastAnnouncementAt=0;acknowledging.clear();}
  function poll(){return bellRefreshGate.request();}
@@ -105,7 +112,7 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
   const due=[];
   for(const row of pending){const last=seen.get(row.id)||0;if(now-last>=((settings?.bell_remind_seconds||30)*1000)){seen.set(row.id,now);due.push(row);}}
   if(due.length&&isCashierAccount())announce(due);
-  for(const id of seen.keys())if(!pending.some(r=>r.id===id))seen.delete(id);
+  for(const id of seen.keys())if(!pending.some(r=>r.id===id))seen.delete(id);pruneVoice();
   const onBell=document.getElementById('tab-bell')&&!document.getElementById('tab-bell').classList.contains('hidden'),bellButton=document.querySelector('#nav [data-tab="bell"]'),banner=$('serviceBellBanner');if(bellButton){bellButton.classList.toggle('has-alert',pending.length>0);bellButton.removeAttribute('data-pending-count');bellButton.setAttribute('aria-label',pending.length?'服务铃有待确认呼叫':'服务铃');}if(banner){banner.classList.toggle('hidden',!pending.length||onBell);if(pending.length)$('serviceBellBannerText').textContent=`${pending[0].table||'未标桌号'} · ${pending[0].label_zh||'需要协助'}`;}
   const root=$('bellQueue');if(!root)return;
   const confirmed=rows.filter(r=>r.acknowledged_at&&!r.cancelled_at),cancelledRows=rows.filter(r=>r.cancelled_at||r.status==='cancelled');

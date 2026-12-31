@@ -15,7 +15,7 @@ export function checkKdsOverdue(targets,previous,now,repeatSeconds,canAnnounce,t
    const group=groups.get(groupKey);group.cups++;group.wait=Math.max(group.wait,now-ordered);
    const last=previous.get(key);
    if(canAnnounce&&(last===undefined||now-last>=interval)){previous.set(key,now);due=true;
-    if(!dueGroups.has(groupKey))dueGroups.set(groupKey,{table:target.table_label,order:target.order_no,wait:now-ordered});}
+    if(!dueGroups.has(groupKey))dueGroups.set(groupKey,{key:groupKey,table:target.table_label,order:target.order_no,wait:now-ordered});}
   }
  }
  for(const key of previous.keys())if(!current.has(key))previous.delete(key);
