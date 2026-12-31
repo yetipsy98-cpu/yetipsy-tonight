@@ -644,3 +644,7 @@ label,.owner-tools label{color:#dce7dc}.owner-tools small,.order-note small,.pro
 .kds-reminder-settings label{display:grid;gap:4px}.kds-reminder-settings input{width:110px}
 
 .pos-alert-settings{border-top:1px solid #a6b17b55;margin-top:18px;padding-top:12px}.pos-alert-settings form{display:grid;gap:10px}.pos-alert-settings form button{justify-self:start}.pos-alert-settings [role=status]{font-size:12px;color:#d9bc82}
+
+/* Bar focus only hides navigation while the production board is open. */
+body.bar-focus #nav,body.bar-focus #orderTabs{display:none!important}
+#focusKds[aria-pressed=true]{background:#efd09a;color:#18241e;border-color:#efd09a}

@@ -35,7 +35,7 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  }
  function updateReminders(){
   if(!reminderPanel||!data)return;
-  const result=checkKdsOverdue(data.targets,reminded,Date.now(),data.overdue_repeat_seconds,canAnnounce()&&isKdsVisible()&&!document.hidden,data.overdue_threshold_minutes);
+  const result=checkKdsOverdue(data.targets,reminded,Date.now(),data.overdue_repeat_seconds,canAnnounce(),data.overdue_threshold_minutes);
   const banner=reminderPanel.querySelector('.kds-overdue-banner'),count=result.groups.reduce((n,g)=>n+g.cups,0);
   banner.hidden=!count;
   if(count){const first=result.groups[0];banner.textContent='订单已超时 · '+count+' 杯待出品 · 最久 '+Math.floor(first.wait/60000)+' 分钟 · '+(first.table||'待填桌号')+(first.order?' #'+first.order:'');}
@@ -87,7 +87,7 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
   finally{if(epoch===generation){busy=false;await refresh().catch(()=>{});paint();}}
  }
  function refresh(){return gate.request();}
- function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&isKdsVisible()&&!document.hidden)refresh().catch(()=>{});},5000);}
+ function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&(canAnnounce()||(isKdsVisible()&&!document.hidden)))refresh().catch(()=>{});},5000);}
  function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminderPanel?.remove();reminderPanel=null;reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
  function isOverdueGroup(key){
   if(!isActive()||!data||data.overdue_voice_enabled===false)return false;
