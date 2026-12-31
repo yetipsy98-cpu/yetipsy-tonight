@@ -1,4 +1,4 @@
-import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-kds-overdue-v1';
+import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-kds-overdue-v2';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +19,7 @@ export function multiKdsGroups(data){
  const rank={freeflow:0,storebox:1,order:2};return [...cards.values()].sort((a,b)=>rank[a.kind]-rank[b.kind]||(a.kind==='order'?-1:1)*(Date.parse(a.time)-Date.parse(b.time))||a.key.localeCompare(b.key)).map(c=>({...c,rows:c.rows}));
 }
 export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOwner=()=>false,canAnnounce=()=>false,onOverdue=()=>{},notice,onChanged=async()=>{},onStoreBoxes=async()=>{},onEditOrder=null,onProgress=()=>{}}){
- let data=null,host=null,list=null,busy=false,generation=0,pending=null,signature='',rows=[],timer=null,history=null,reminderPanel=null,reminderDirty=false;
+ let data=null,host=null,list=null,busy=false,generation=0,pending=null,signature='',rows=[],timer=null,history=null,reminderPanel=null;
  const reminded=new Map();
  const storageKey=()=>`yt-kds-operation:${getActor()||''}`;
  const rpc=async(action,payload={})=>{const r=await db.rpc('yt_kds_multi',{p_action:action,p_data:payload});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
@@ -28,27 +28,18 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
   if(!host?.isConnected){host=document.createElement('div');host.className='kds-multi-toolbar';board.before(host);list=document.createElement('div');list.id='multiKdsBoard';list.className='kds-board kds-multi-board';board.after(list);}
   if(!reminderPanel?.isConnected){
    reminderPanel=document.createElement('section');reminderPanel.className='kds-reminder-panel';
-   reminderPanel.innerHTML='<div class="kds-overdue-banner" role="status" hidden></div><details class="kds-reminder-settings" hidden><summary>超时提醒设置</summary><form><label>重复提醒间隔（秒）<input name="seconds" type="number" min="30" max="3600" step="1" required></label><small>下单满 5 分钟提醒，未出品时按此间隔重复。</small><button type="submit" class="quiet">保存</button><span role="status"></span></form></details>';
+   reminderPanel.innerHTML='<div class="kds-overdue-banner" role="status" hidden></div>';
    host.before(reminderPanel);
-   const details=reminderPanel.querySelector('details'),form=details.querySelector('form');
-   details.hidden=!isOwner();form.elements.seconds.oninput=()=>{reminderDirty=true;};
-   form.onsubmit=async e=>{e.preventDefault();if(!isOwner())return;const button=form.querySelector('button'),status=form.querySelector('[role=status]');button.disabled=true;
-    try{const seconds=Number(form.elements.seconds.value);await db.rpc('yt_kds_overdue_settings',{p_repeat_seconds:seconds}).then(r=>{if(r.error)throw Error(r.error.message);});
-     reminderDirty=false;status.textContent='已保存';await refresh();}
-    catch(err){status.textContent='保存失败，请重试。';notice(err.message,true);}finally{button.disabled=false;}
-   };
   }
   const historyRoot=document.getElementById('kdsHistoryDetails');if(!data.can_manage){history?.remove();history=null;pending=null;}if(data.can_manage&&historyRoot&&!history?.isConnected){history=document.createElement('details');history.className='kds-claim-history';history.innerHTML='<summary>接单与出品操作记录</summary><form><input type="date" aria-label="接单记录日期"><button type="submit">查看记录</button></form><div data-kds-audit></div>';historyRoot.append(history);history.querySelector('form').onsubmit=e=>{e.preventDefault();loadHistory().catch(e=>notice(e.message,true));};history.ontoggle=()=>{if(history.open)loadHistory().catch(e=>notice(e.message,true));};}
  }
  function updateReminders(){
   if(!reminderPanel||!data)return;
-  const settings=reminderPanel.querySelector('details');settings.hidden=!isOwner();
-  if(!reminderDirty)settings.querySelector('input').value=String(data.overdue_repeat_seconds||60);
-  const result=checkKdsOverdue(data.targets,reminded,Date.now(),data.overdue_repeat_seconds,canAnnounce()&&isKdsVisible()&&!document.hidden);
+  const result=checkKdsOverdue(data.targets,reminded,Date.now(),data.overdue_repeat_seconds,canAnnounce()&&isKdsVisible()&&!document.hidden,data.overdue_threshold_minutes);
   const banner=reminderPanel.querySelector('.kds-overdue-banner'),count=result.groups.reduce((n,g)=>n+g.cups,0);
   banner.hidden=!count;
   if(count){const first=result.groups[0];banner.textContent='订单已超时 · '+count+' 杯待出品 · 最久 '+Math.floor(first.wait/60000)+' 分钟 · '+(first.table||'待填桌号')+(first.order?' #'+first.order:'');}
-  if(result.due)onOverdue();
+  if(result.due)onOverdue(result.dueGroups,data.overdue_voice_enabled!==false);
  }
  async function loadHistory(){if(!data?.can_manage||!history?.open)return;const day=history.querySelector('input').value||document.getElementById('kdsHistoryDate')?.value;const result=await rpc('history',day?{day}:{});if(!history?.isConnected)return;const names={'kds.claim':'接单','kds.release':'释放','kds.serve':'出品','kds.mode':'切换模式','kds.cancel':'取消'};history.querySelector('[data-kds-audit]').innerHTML=result.map(r=>`<p><b>${esc(r.username)} · ${names[r.action]}</b><small>${esc(new Date(r.created_at).toLocaleString('zh-MY',{timeZone:'Asia/Kuala_Lumpur'}))}</small><span>${r.action==='kds.mode'?(r.metadata.enabled?'开启':'关闭'):`${labels[r.metadata.kind]||''} · ${esc(r.metadata.context?.name||'')} · ${r.metadata.cups?.length||1} 杯 · ${esc(r.metadata.context?.table_label||'')} #${esc(r.metadata.context?.order_no||r.entity_id?.slice(-8)||'')}`}</span></p>`).join('')||'<p>暂无记录。</p>';}
  function restore(){try{pending=JSON.parse(sessionStorage.getItem(storageKey())||'null');}catch{pending=null;}}
@@ -97,7 +88,7 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  }
  function refresh(){return gate.request();}
  function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&isKdsVisible()&&!document.hidden)refresh().catch(()=>{});},5000);}
- function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminderPanel?.remove();reminderPanel=null;reminderDirty=false;reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
+ function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminderPanel?.remove();reminderPanel=null;reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
  const servedCount=(kind,id)=>data?.targets?.find(t=>t.kind===kind&&t.target===id)?.units?.filter(u=>u.state==='served').length||0;
  return {start,refresh,clear,servedCount};
 }

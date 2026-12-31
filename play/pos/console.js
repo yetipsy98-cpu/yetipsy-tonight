@@ -1,7 +1,7 @@
 import {createSettingsWorkspace} from './settings-workspace.js?v=20261125-settings-workspace-v38';
 import {createFactoryReset} from './factory-reset.js?v=20261218-category-benefits-v1';
 const $=id=>document.getElementById(id);
- const titles={foodcourt:'Foodcourt 对账',freeflow:'FreeFlow 设置',members:'会员管理',catalog:'商品与类别',custompricing:'订制饮品材料与计价',storebox:'存酒箱',rewards:'奖励',team:'团队与权限',campaign:'活动与奖池',loyalty:'会员与积分',service:'服务铃设置',banners:'轮播广告',insights:'报表中心',receipt:'账单样式',paymentqr:'DuitNow 收款二维码',home:'客户端设计',moon:'Moon 旧码录入',lucky:'Lucky Box',factory:'系统重置',pin:'顾客 PIN 重设',dayclose:'营业日结'};
+ const titles={foodcourt:'Foodcourt 对账',freeflow:'FreeFlow 设置',members:'会员管理',catalog:'商品与类别',custompricing:'订制饮品材料与计价',storebox:'存酒箱',rewards:'奖励',team:'团队与权限',campaign:'活动与奖池',loyalty:'会员与积分',service:'服务铃及KDS设置',banners:'轮播广告',insights:'报表中心',receipt:'账单样式',paymentqr:'DuitNow 收款二维码',home:'客户端设计',moon:'Moon 旧码录入',lucky:'Lucky Box',factory:'系统重置',pin:'顾客 PIN 重设',dayclose:'营业日结'};
 export function createConsole({db,work,isOwner,isOwnerLimited=()=>false,isCashier,loadAdmin,loadOffers,loadRights,loadStoreBoxOwner,loadFreeflowSettings,customPricing,notice,onReset,onOrdersChanged,getBusinessDay,onOwnerEdit}){
  let foodcourt=null;let previousFocus=null,activeKey=null,loadEpoch=0,ownerTools=null,ownerReports=null,dayClose=null,pointsAdmin=null,receiptSettings=null,paymentQrSettings=null,homeEditor=null,moonEditor=null,luckyEditor=null,memberCenter=null;
  const overlay=$('toolDrawerOverlay'),drawer=$('toolDrawer'),main=document.querySelector('main'),head=document.querySelector('.site-head');
