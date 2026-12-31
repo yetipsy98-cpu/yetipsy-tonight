@@ -634,3 +634,11 @@ label,.owner-tools label{color:#dce7dc}.owner-tools small,.order-note small,.pro
 .production-average-note{font-size:11px;margin:5px 0 12px}
 
 .production-average-panel[hidden],.production-average-results[hidden]{display:none}.production-average-panel{margin:14px 0}.production-average-panel button{font-size:13px}.production-average-panel #productionAverageStatus:empty{display:none}
+
+.kds-reminder-panel{display:grid;gap:8px;margin:10px 0}
+.kds-overdue-banner{background:#4b2722;border:1px solid #d28b78;color:#ffe0cb;border-radius:12px;padding:12px 15px;font-weight:700}
+.kds-overdue-banner[hidden],.kds-reminder-settings[hidden]{display:none}
+.kds-reminder-settings{font-size:13px;color:#cdbb94;border:1px solid #a6b17b44;border-radius:10px;padding:8px 12px}
+.kds-reminder-settings summary{cursor:pointer}
+.kds-reminder-settings form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:10px}
+.kds-reminder-settings label{display:grid;gap:4px}.kds-reminder-settings input{width:110px}

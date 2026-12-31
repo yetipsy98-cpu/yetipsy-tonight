@@ -1,5 +1,5 @@
 import {createProductionHistory} from './production-history.mjs?v=20261231-owner-holiday-v2';
-import {createMultiKds} from './kds-multi.mjs?v=20261219-kds-one-cup-lines-v1';
+import {createMultiKds} from './kds-multi.mjs?v=20261231-kds-overdue-v1';
 import {askReason,mountReasonChoices} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createCatalogAdmin} from './catalog-admin.js?v=20261218-custom-reward-claim-codes-v1';
 import {createOrderAudit} from './order-audit.js?v=20261125-cancelled-tabs-v35';
@@ -9,7 +9,7 @@ import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mj
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {createOrderAppender} from './order-append.js?v=20261218-category-benefits-v1';
 import {createFreeflowWork} from './freeflow.js?v=20261231-owner-holiday-v2';
-import {createPlayWork} from './play-upgrade.js?v=20261224-service-bell-audio-v1';
+import {createPlayWork} from './play-upgrade.js?v=20261231-service-bell-table-v2';
 import {isRefreshWindowOpen} from './refresh-schedule.mjs?v=20261016-refresh-settings-v1';
 import {revisionSummary,benefitSummary,revisionHistory,revisionChangesMarkup} from './owner-order-edit.js?v=20261125-revision-ui-v33';
 import {createCustomPricing} from './custom-pricing.js?v=20261125-custom-shop-v36';
@@ -178,6 +178,7 @@ function showTab(tab,orderId=null){
  if(tab==='reservations')reservationWork?.open($('reservationWorkRoot')).catch(e=>showNotice(errorText(e),true));
  if(tab==='bell')playUpgrade.poll();
  if(tab==='pending'||tab==='orders'||tab==='unpaid'||tab==='history'||tab==='approvals')refreshOrders(false).catch(e=>showNotice(errorText(e),true));
+ if(tab==='orders')kdsMulti?.refresh().catch(e=>showNotice(errorText(e),true));
  if(tab==='produced')productionHistory?.refresh();
  if(tab==='approvals')loadOwnerApprovals().catch(e=>showNotice(errorText(e),true));
 }
@@ -1377,7 +1378,7 @@ function bind(){
  freeflow=createFreeflowWork({db,onOpenWorkspace:(orderId,target)=>{if(target==='create'){showTab('create');if([...$('categoryProduct').options].some(o=>o.value==='FreeFlow')){$('categoryProduct').value='FreeFlow';renderCatalog();}else showNotice('Owner 尚未创建 FreeFlow 套餐，请先到管理 → 商品与套餐 → FreeFlow 设置新增。',true);}else showTab('freeflow',orderId);},onOrdersChanged:()=>refreshOrders(false),onGoToUnpaid:()=>showTab('unpaid'),isOwner,isCashier,canOperate:()=>!!state.identity&&!limitedRole(),getUserId:()=>state.authUserId||'',onCatalogChanged:loadCatalog,getBusinessDay:()=>state.businessDay,qrLibrary,notice:showNotice,onNewOrder:()=>{showNotice('收到新的 FreeFlow 点单',false,true);announceNewOrder();},onQueueChange:rows=>{state.freeflowQueue=rows;renderKdsEmpty();}});
  storeBox=createStoreBox({db,ownerRoot:$('storeBoxOwnerRoot'),staffRoot:$('storeBoxStaffRoot'),orderRoot:$('storeBoxOrderQueue'),isOwner,isCashier,isCashierAccount:()=>state.identity?.role==='cashier',notice:(message,bad)=>showNotice(errorText(Error(message)),bad),getBusinessDay:()=>state.businessDay,onQueueChange:updateStoreBoxQueue});
  productionHistory=createProductionHistory({db,root:$('tab-produced'),getDay:()=>state.businessDay,getActor:()=>state.authUserId,canManage:()=>isCashier(),canViewAverages:isOwner,isActive:()=>state.currentTab==='produced'&&state.activeView==='dashboard',notice:showNotice});
- kdsMulti=createMultiKds({db,getActor:()=>state.authUserId,isActive:()=>!!state.identity&&state.activeView==='dashboard'&&!limitedRole(),isKdsVisible:()=>state.currentTab==='orders',isManager:()=>isCashier(),notice:showNotice,onChanged:()=>refreshOrders(false),onProgress:()=>renderOrders(),onStoreBoxes:boxes=>storeBox?.afterMultiServe(boxes),onEditOrder:async id=>{try{await openEditDialog(id);setEditMode(true);}catch(e){showNotice(errorText(e),true);}}});
+ kdsMulti=createMultiKds({db,getActor:()=>state.authUserId,isActive:()=>!!state.identity&&state.activeView==='dashboard'&&!limitedRole(),isKdsVisible:()=>state.currentTab==='orders',isManager:()=>isCashier(),isOwner,canAnnounce:()=>isCashier()&&!isOwner()&&!limitedRole(),onOverdue:()=>ping('kds'),notice:showNotice,onChanged:()=>refreshOrders(false),onProgress:()=>renderOrders(),onStoreBoxes:boxes=>storeBox?.afterMultiServe(boxes),onEditOrder:async id=>{try{await openEditDialog(id);setEditMode(true);}catch(e){showNotice(errorText(e),true);}}});
  if(document.body.dataset.unified==='true')consoleUI=createConsole({db,work,isOwner,isOwnerLimited,isCashier,loadAdmin,loadOffers:loadOwnerRewardOffers,loadRights,loadStoreBoxOwner:()=>storeBox.loadOwner(),loadFreeflowSettings:()=>freeflow.loadSettings(document.getElementById('freeflowSettingsRoot')),customPricing,notice:(message,bad)=>showNotice(errorText(Error(message)),bad),getBusinessDay:()=>state.businessDay,onOwnerEdit:openEditDialog,onOrdersChanged:()=>refreshOrders(false),onReset:async(scopes)=>{
   stopPolling();if(scopes?.includes('records')){state.cart.clear();state.pendingSubmit=null;state.draftSummary=null;for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith('yt-pos-'))sessionStorage.removeItem(key);}}
   showNotice('所选范围已重置',false,true);location.reload();
