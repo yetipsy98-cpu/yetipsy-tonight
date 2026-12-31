@@ -1,3 +1,4 @@
+import {compareKdsTimes} from './kds-order.mjs?v=20261231-fifo-v1';
 import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-voice-queue-v1';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
@@ -11,13 +12,13 @@ export function multiKdsGroups(data){
   const key=target.kind+':'+target.parent;
   if(!cards.has(key))cards.set(key,{key,kind:target.kind,table:target.table_label,order:target.order_no,time:target.created_at,order_id:target.order_id,rows:[]});
   const card=cards.get(key);
-  if(Date.parse(target.created_at)<Date.parse(card.time))card.time=target.created_at;
+  if(compareKdsTimes(target.created_at,card.time)<0)card.time=target.created_at;
   for(const u of units){
    const name=u.detail?.option||u.detail?.name||target.name;
    card.rows.push({kind:target.kind,name,note:target.note,state:u.state,owner:u.owner,username:u.username,cups:[{kind:target.kind,target:target.target,cup:u.cup}],claimed_at:u.claimed_at});
   }
  }
- const rank={freeflow:0,storebox:1,order:2};return [...cards.values()].sort((a,b)=>rank[a.kind]-rank[b.kind]||(a.kind==='order'?-1:1)*(Date.parse(a.time)-Date.parse(b.time))||a.key.localeCompare(b.key)).map(c=>({...c,rows:c.rows}));
+ return [...cards.values()].sort((a,b)=>compareKdsTimes(a.time,b.time)||a.key.localeCompare(b.key));
 }
 export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOwner=()=>false,canAnnounce=()=>false,onOverdue=()=>{},notice,onChanged=async()=>{},onStoreBoxes=async()=>{},onEditOrder=null,onProgress=()=>{}}){
  let data=null,host=null,list=null,busy=false,generation=0,pending=null,signature='',rows=[],timer=null,history=null;
