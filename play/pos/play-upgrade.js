@@ -96,8 +96,13 @@ export function createPlayWork({db,notice,isOwner,isCashier,isCashierAccount=()=
  function clear(){bellEpoch++;bellRefreshGate.clear();seen.clear();settings=null;staffSettingsLoaded=false;lastAnnouncementAt=0;acknowledging.clear();}
  function poll(){return bellRefreshGate.request();}
  async function pollOnce(){if(!isCashier()&&!isOwner())return;const epoch=bellEpoch;try{
-  if(!staffSettingsLoaded){try{const basic=await rpc('yt_play_bell_staff_config');if(epoch!==bellEpoch)return;settings={...settings,...basic};staffSettingsLoaded=true;}catch(error){console.warn('Service bell settings:',error?.message||error);}}
-  const rows=await rpc('yt_play_bell_list'),pending=rows.filter(r=>r.status==='pending').sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)),now=Date.now();if(epoch!==bellEpoch)return;const due=[];
+  const rows=await rpc('yt_play_bell_list'),pending=rows.filter(r=>r.status==='pending').sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)),now=Date.now();if(epoch!==bellEpoch)return;
+  // Refresh settings when an announcement is due so open cashier screens pick up Owner changes.
+  if(!staffSettingsLoaded||pending.some(row=>now-(seen.get(row.id)||0)>=(settings?.bell_remind_seconds||30)*1000)){
+   try{const basic=await rpc('yt_play_bell_staff_config');if(epoch!==bellEpoch)return;settings={...settings,...basic};staffSettingsLoaded=true;}
+   catch(error){console.warn('Service bell settings:',error?.message||error);}
+  }
+  const due=[];
   for(const row of pending){const last=seen.get(row.id)||0;if(now-last>=((settings?.bell_remind_seconds||30)*1000)){seen.set(row.id,now);due.push(row);}}
   if(due.length&&isCashierAccount())announce(due);
   for(const id of seen.keys())if(!pending.some(r=>r.id===id))seen.delete(id);
