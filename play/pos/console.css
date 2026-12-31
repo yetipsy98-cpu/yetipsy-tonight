@@ -658,3 +658,43 @@ body.bar-focus #nav,body.bar-focus #orderTabs{display:none!important}
 #kdsModeControls [data-kds-mode]{min-height:32px;padding:4px 9px}
 #kdsModeControls .kds-operation-pending{margin:0;padding:5px 8px;font-size:12px}
 #kdsModeControls .kds-inline-help p{right:0}
+
+/* Highlight the affected ticket without taking space above the queue. */
+#tab-orders .kds-production-card.is-kds-overdue{
+ background:linear-gradient(145deg,#482923,#2d201d);
+ border-color:#b86454;
+ box-shadow:0 0 0 1px #b8645533,0 9px 24px #15090640
+}
+#tab-orders .is-kds-overdue .kds-age-badge{
+ display:table;width:fit-content;margin:5px 0 3px;padding:4px 9px;
+ border:1px solid #d18069;border-radius:7px;background:#6a3026;
+ color:#ffe1c8;font-size:14px;line-height:1.3;font-weight:750
+}
+#tab-orders .is-kds-overdue .kds-table-number{color:#ffe2c4}
+#tab-orders .is-kds-overdue .kds-state{border-color:#bc7564;color:#ffcfb2}
+#tab-orders .is-kds-overdue .kds-multi-line{background:#35231f;border-color:#895347}
+#tab-orders .kds-hub>.block-head{align-items:flex-start;gap:12px}
+#tab-orders .kds-header-actions{
+ display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+ gap:7px;max-width:100%;margin:0
+}
+#tab-orders .kds-header-actions>button,#kdsModeControls .kds-multi-toolbar{
+ min-height:38px;border:1px solid #71826677;background:#24352a;border-radius:10px;
+ color:#eed3a1;font-size:13px;font-weight:650;white-space:nowrap
+}
+#tab-orders .kds-header-actions>button{padding:7px 12px}
+#kdsModeControls .kds-multi-toolbar{padding:3px 7px 3px 10px;gap:8px}
+#kdsModeControls .kds-mode-switch{
+ display:flex;align-items:center;gap:5px;min-height:30px;padding:3px 6px;
+ border:1px solid #78906a66;border-radius:8px;background:#1b2b20;color:#d9c99f
+}
+.kds-switch-track{position:relative;width:24px;height:14px;border-radius:12px;background:#53614e}
+.kds-switch-track:after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#e0dfc8}
+.kds-mode-switch[aria-checked=true] .kds-switch-track{background:#9caa70}
+.kds-mode-switch[aria-checked=true] .kds-switch-track:after{left:12px;background:#fff1cd}
+#tab-orders .kds-inline-help summary{width:25px;height:25px}
+@media(max-width:680px){
+ #tab-orders .kds-hub>.block-head{flex-wrap:wrap}
+ #tab-orders .kds-header-actions{width:100%;justify-content:flex-start;gap:6px}
+ #tab-orders .kds-header-actions>button{padding:6px 9px;font-size:12px}
+}
