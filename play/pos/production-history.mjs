@@ -2,8 +2,8 @@ import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sources={order:'现场点单',freeflow:'FREEFLOW',storebox:'存酒箱叫酒'};
 const time=v=>new Intl.DateTimeFormat('zh-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(v));
-export function createProductionHistory({db,root,getDay,getActor,isActive,notice,canManage=()=>false}){
- let access=null,generation=0,rows=[],total=0,loading=false,loaded=false,more=false,timer=null,searchTimer=null,averageKey='',averageAt=0,averagePending=null;
+export function createProductionHistory({db,root,getDay,getActor,isActive,notice,canManage=()=>false,canViewAverages=()=>false}){
+ let access=null,generation=0,rows=[],total=0,loading=false,loaded=false,more=false,timer=null,searchTimer=null,averageKey='',averagePending=null;
  const q=s=>root.querySelector(s);
  const filters=()=>({p_day:q('#kdsHistoryDate').value||getDay(),p_status:q('[data-production-status][aria-pressed=true]')?.dataset.productionStatus||'served',p_source:q('#productionSource').value,p_search:q('#productionSearch').value.trim()});
  const fingerprint=()=>JSON.stringify(filters());
@@ -11,22 +11,24 @@ export function createProductionHistory({db,root,getDay,getActor,isActive,notice
  function showAverages(data,day){q('#productionDayLabel').textContent=day+' · 日平均';q('#productionMonthLabel').textContent=day.slice(0,7)+' · 月平均';
   for(const [prefix,part] of [['Day',data?.day],['Month',data?.month]]){q('#production'+prefix+'Average').textContent=duration(part?.seconds);q('#production'+prefix+'Cups').textContent=part?Number(part.cups)+' 杯有效记录':'读取中…';}
  }
- function loadAverages(force=false){
-  if(!getActor())return;
-  const {p_day:day,p_source:source}=filters(),actor=getActor(),key=JSON.stringify([actor,day,source]);
-  if(averagePending?.key===key)return;
-  if(!force&&averageKey===key&&Date.now()-averageAt<60000)return;
-  if(averageKey!==key){averageKey=key;averageAt=0;showAverages(null,day);}
-  const request={key};averagePending=request;
-  db.rpc('yt_kds_production_averages',{p_day:day,p_source:source}).then(result=>{
-   if(averagePending!==request||actor!==getActor()||JSON.stringify([actor,filters().p_day,filters().p_source])!==key)return;
+ function averageFilterKey(){const {p_day,p_source}=filters();return JSON.stringify([getActor(),p_day,p_source]);}
+ function resetAverages(){
+  if(averageKey&&averageKey!==averageFilterKey()){averageKey='';averagePending=null;q('.production-average-results').hidden=true;q('#productionAverageStatus').textContent='';q('#productionCalculate').disabled=false;}
+ }
+ async function loadAverages(){
+  if(!getActor()||!canViewAverages()||averagePending)return;
+  const {p_day:day,p_source:source}=filters(),key=averageFilterKey(),request={key};
+  averagePending=request;averageKey=key;q('#productionCalculate').disabled=true;q('#productionAverageStatus').textContent='正在计算…';q('.production-average-results').hidden=true;
+  try{const result=await db.rpc('yt_kds_production_averages',{p_day:day,p_source:source});
+   if(averagePending!==request||key!==averageFilterKey()||!canViewAverages())return;
    if(result.error)throw Error(result.error.message);
-   showAverages(result.data,day);averageAt=Date.now();
-  }).catch(()=>{if(averagePending===request){for(const prefix of ['Day','Month'])q('#production'+prefix+'Cups').textContent='统计暂不可用';averageAt=Date.now();}}).finally(()=>{if(averagePending===request)averagePending=null;});
+   showAverages(result.data,day);q('.production-average-results').hidden=false;q('#productionAverageStatus').textContent='';
+  }catch(e){if(averagePending===request)q('#productionAverageStatus').textContent='统计暂不可用，请重试。';}
+  finally{if(averagePending===request){averagePending=null;q('#productionCalculate').disabled=false;}}
  }
 
  const gate=createRefreshGate(async()=>{
-  if(!getActor())return;loadAverages();const epoch=generation,actor=getActor(),key=fingerprint(),append=more;more=false;loading=true;renderControls();q('#productionHistoryStatus').textContent=rows.length||loaded?'':'正在读取…';
+  if(!getActor())return;const epoch=generation,actor=getActor(),key=fingerprint(),append=more;more=false;loading=true;renderControls();q('#productionHistoryStatus').textContent=rows.length||loaded?'':'正在读取…';
   try{const wanted=append?80:Math.max(80,rows.length),incoming=[];let offset=append?rows.length:0,nextTotal=0;
    do{const result=await db.rpc('yt_kds_production_history',{...filters(),p_offset:offset,p_limit:Math.min(500,wanted-incoming.length)});if(result.error)throw Error(result.error.message);if(epoch!==generation||actor!==getActor()||key!==fingerprint())return;
     access=result.data.permissions||{can_view_cancelled:canManage(),can_view_actor:canManage()};applyAccess();nextTotal=Number(result.data.total);incoming.push(...result.data.rows);offset+=result.data.rows.length;if(!result.data.rows.length)break;
@@ -56,15 +58,15 @@ export function createProductionHistory({db,root,getDay,getActor,isActive,notice
  }
  function restoreReadingAnchor(anchor){if(!anchor?.card.isConnected)return;const delta=anchor.card.getBoundingClientRect().top-anchor.top;if(Math.abs(delta)>1)anchor.scroller.scrollTop+=delta;}
  function refresh(){return gate.request();}
- function reset(){loadAverages(true);generation++;more=false;loaded=false;rows=[];total=0;render();return refresh();}
+ function reset(){resetAverages();generation++;more=false;loaded=false;rows=[];total=0;render();return refresh();}
  function applyAccess(){const manager=access?.can_view_cancelled??canManage();q('[data-production-status=cancelled]').hidden=!manager;q('[data-production-status=cancelled]').classList.toggle('hidden',!manager);q('#productionSearch').placeholder=manager?'桌号、单号、酒款或操作账号':'桌号、单号或酒款';if(!manager){q('[data-production-status=served]').setAttribute('aria-pressed','true');q('[data-production-status=cancelled]').setAttribute('aria-pressed','false');}}
- function mount(){applyAccess();if(!q('#kdsHistoryDate').value)q('#kdsHistoryDate').value=getDay()||'';
-  q('#kdsHistoryForm').onsubmit=e=>{e.preventDefault();reset();};q('#kdsHistoryRefresh').onclick=()=>{loadAverages(true);refresh();};q('#kdsHistoryDate').onchange=()=>reset();q('#productionSource').onchange=()=>reset();
+ function mount(){applyAccess();q('#productionAveragePanel').hidden=!canViewAverages();q('#productionCalculate').onclick=loadAverages;if(!q('#kdsHistoryDate').value)q('#kdsHistoryDate').value=getDay()||'';
+  q('#kdsHistoryForm').onsubmit=e=>{e.preventDefault();reset();};q('#kdsHistoryRefresh').onclick=()=>refresh();q('#kdsHistoryDate').onchange=()=>reset();q('#productionSource').onchange=()=>reset();
   q('#productionSearch').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(reset,200);};
   root.querySelectorAll('[data-production-status]').forEach(b=>b.onclick=()=>{root.querySelectorAll('[data-production-status]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));reset();});
   q('#productionLoadMore').onclick=()=>{if(loading)return;more=true;refresh();};
  }
  function start(){mount();clearInterval(timer);timer=setInterval(()=>{if(isActive()&&!document.hidden)refresh();},5000);}
- function clear(){averageKey='';averageAt=0;averagePending=null;generation++;gate.clear();clearInterval(timer);clearTimeout(searchTimer);timer=searchTimer=null;access=null;rows=[];total=0;more=false;loading=false;loaded=false;q('#kdsHistoryList').replaceChildren();q('#productionHistoryCount').textContent='';q('#productionHistoryStatus').textContent='';}
+ function clear(){averageKey='';averagePending=null;q('.production-average-results').hidden=true;q('#productionAverageStatus').textContent='';q('#productionCalculate').disabled=false;q('#productionAveragePanel').hidden=true;generation++;gate.clear();clearInterval(timer);clearTimeout(searchTimer);timer=searchTimer=null;access=null;rows=[];total=0;more=false;loading=false;loaded=false;q('#kdsHistoryList').replaceChildren();q('#productionHistoryCount').textContent='';q('#productionHistoryStatus').textContent='';}
  return {start,refresh,clear};
 }

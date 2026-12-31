@@ -632,3 +632,5 @@ label,.owner-tools label{color:#dce7dc}.owner-tools small,.order-note small,.pro
 .production-averages small,.production-averages span{color:#b6c3a9;font-size:12px}
 .production-averages strong{color:#e3cf9d;font-size:clamp(17px,3vw,25px);line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .production-average-note{font-size:11px;margin:5px 0 12px}
+
+.production-average-panel[hidden],.production-average-results[hidden]{display:none}.production-average-panel{margin:14px 0}.production-average-panel button{font-size:13px}.production-average-panel #productionAverageStatus:empty{display:none}

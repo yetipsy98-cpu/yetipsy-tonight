@@ -1,7 +1,7 @@
 import {createFreeflowSupply} from './freeflow-supply.js?v=20261127-stock-reasons-v46';
 import {askReason} from './reason-picker.mjs?v=20261127-stock-reasons-v46';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
-import {createFreeflowIndependent} from './freeflow-independent.js?v=20261223-owner-group-settings-v6';
+import {createFreeflowIndependent} from './freeflow-independent.js?v=20261231-owner-holiday-v2';
 import {groupFreeflowQueue} from './freeflow-kds.mjs?v=20261220-freeflow-kds-split-rows-v1';
 import {ffError,parseMemberToken,freeflowLabels} from '../freeflow-core.mjs?v=20261127-stock-reasons-v46';
 import {monitorBinding} from './binding-feedback.mjs?v=20261126-binding-feedback-v44';
@@ -186,7 +186,32 @@ export function createFreeflowWork({db,isOwner,isCashier,getBusinessDay,qrLibrar
  }
  function mount(){if(!queueRoot){queueRoot=document.createElement('div');queueRoot.className='kds-list';queueRoot.id='freeflowKdsQueue';document.getElementById('kdsBoard')?.prepend(queueRoot);}}
  async function loadWorkspace(root,orderId=null){await open(orderId,root);}
- async function loadSettings(root){if(!isOwner())throw Error('owner_only');root.innerHTML=`<div class="ff-manager ff-settings"><div class="ff-shell"><div class="ff-settings-intro"><span>FREEFLOW</span><p>套餐管价格与人数，菜单管酒款与时段。</p></div><nav class="ff-settings-tabs" aria-label="FreeFlow 设置分类"><button type="button" data-ff-settings-tab="packages"><strong>套餐</strong><small>价格 · 人数 · 绑定菜单</small></button><button type="button" data-ff-settings-tab="menus"><strong>菜单与时段</strong><small>酒款 · 供应时间</small></button></nav><section data-ff-settings-page="packages" class="ff-package-settings"></section><section data-ff-settings-page="menus"><div id="ffBody">正在读取…</div></section></div></div>`;const host=root.querySelector('[data-ff-settings-page="packages"]');const select=tab=>{settingsTab=tab;root.querySelectorAll('[data-ff-settings-page]').forEach(p=>p.hidden=p.dataset.ffSettingsPage!==tab);root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ffSettingsTab===tab));};root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.onclick=()=>select(b.dataset.ffSettingsTab));select(settingsTab);await Promise.all([menus(root,()=>loadSettings(root)),independent.renderPackages(host)]);}
+ async function renderHolidaySettings(host){
+  if(!isOwner()||!host?.isConnected)return;
+  host.textContent='正在读取限时设置…';
+  const call=async(action,data={})=>{const r=await db.rpc('yt_freeflow_holiday_settings',{p_action:action,p_data:data});if(r.error)throw Error(r.error.message);return r.data;};
+  try{
+   const initial=await call('get');if(!host.isConnected)return;
+   host.innerHTML=`<form class="ff-settings-editor ff-holiday-settings">
+    <header class="ff-settings-editor-head"><div><span>FREEFLOW</span><h3>公共假期限时</h3></div></header>
+    <label class="ff-settings-toggle"><span>启用公共假期限时<small>仅对指定营业日新开的组生效</small></span><input type="checkbox" name="enabled"></label>
+    <div class="ff-pair"><label>开始营业日<input name="first_day" type="date"></label><label>结束营业日<input name="last_day" type="date"></label></div>
+    <label>每组最长时间（分钟）<input name="duration_minutes" type="number" min="1" max="1440" step="1" required></label>
+    <p class="ff-muted">由 Owner 选择公共假期的营业日范围。新组从开组时或菜单开始供应时起计，以较晚者为准，到原供应结束时间会提前结束。已开的组保持原设置。</p>
+    <p class="ff-package-error" role="status"></p><footer class="ff-settings-save"><button type="submit" class="primary">保存限时设置</button></footer>
+   </form>`;
+   const form=host.querySelector('form'),fields=form.elements,status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]');
+   const fill=data=>{fields.enabled.checked=!!data.enabled;fields.first_day.value=data.first_day||'';fields.last_day.value=data.last_day||'';fields.duration_minutes.value=data.duration_minutes;sync();};
+   const sync=()=>{fields.first_day.required=fields.last_day.required=fields.enabled.checked;fields.last_day.min=fields.first_day.value||'';};
+   fields.enabled.onchange=fields.first_day.onchange=sync;fill(initial);
+   form.onsubmit=async e=>{e.preventDefault();if(submit.disabled)return;submit.disabled=true;status.textContent='保存中…';
+    try{const saved=await call('save',{enabled:fields.enabled.checked,first_day:fields.first_day.value||null,last_day:fields.last_day.value||null,duration_minutes:Number(fields.duration_minutes.value)});fill(saved);status.textContent='已保存';notice('FreeFlow 公共假期限时设置已保存');}
+    catch(err){status.textContent=err.message==='invalid_holiday_settings'?'请检查营业日范围和限时分钟数。':ffError(err);}
+    finally{submit.disabled=false;}
+   };
+  }catch(err){if(host.isConnected){host.textContent='限时设置读取失败。';const retry=document.createElement('button');retry.type='button';retry.textContent='重试';retry.onclick=()=>renderHolidaySettings(host);host.append(retry);}}
+ }
+ async function loadSettings(root){if(!isOwner())throw Error('owner_only');root.innerHTML=`<div class="ff-manager ff-settings"><div class="ff-shell"><div class="ff-settings-intro"><span>FREEFLOW</span><p>套餐管价格与人数，菜单管酒款与时段。</p></div><nav class="ff-settings-tabs" aria-label="FreeFlow 设置分类"><button type="button" data-ff-settings-tab="packages"><strong>套餐</strong><small>价格 · 人数 · 绑定菜单</small></button><button type="button" data-ff-settings-tab="menus"><strong>菜单与时段</strong><small>酒款 · 供应时间</small></button><button type="button" data-ff-settings-tab="holiday"><strong>公共假期限时</strong><small>营业日 · 每组时长</small></button></nav><section data-ff-settings-page="packages" class="ff-package-settings"></section><section data-ff-settings-page="menus"><div id="ffBody">正在读取…</div></section><section data-ff-settings-page="holiday" hidden></section></div></div>`;const host=root.querySelector('[data-ff-settings-page="packages"]');const select=tab=>{settingsTab=tab;if(tab==='holiday'&&!root.querySelector('[data-ff-settings-page=holiday] form'))renderHolidaySettings(root.querySelector('[data-ff-settings-page=holiday]'));root.querySelectorAll('[data-ff-settings-page]').forEach(p=>p.hidden=p.dataset.ffSettingsPage!==tab);root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ffSettingsTab===tab));};root.querySelectorAll('[data-ff-settings-tab]').forEach(b=>b.onclick=()=>select(b.dataset.ffSettingsTab));select(settingsTab);await Promise.all([menus(root,()=>loadSettings(root)),independent.renderPackages(host)]);}
 
  async function processKds(button,action){if(!isCashier()||processing||button.disabled)return;const version=epoch;processing=true;queueRoot?.querySelectorAll('button').forEach(b=>b.disabled=true);let accepted=false;
   try{const result=await action();accepted=result!==undefined;if(version===epoch&&result?.skipped_count)notice(`已出品 ${Number(result.served_count)} 杯，另 ${Number(result.skipped_count)} 杯已处理。`);}
