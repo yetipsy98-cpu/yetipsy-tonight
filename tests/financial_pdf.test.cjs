@@ -18,3 +18,7 @@ console.log('PASS A4 financial report, untruncated details, accounting dates, am
 const freeflowHTML=c.build({...sample,freeflow:{cups:33,top5:Array.from({length:7},(_,i)=>({name:'RANK-'+i+(i===0?' <script>':''),cups:9-i})),drinks:[{name:'DRINK-<A>',cups:17},{name:'DRINK-B',cups:16}]}});assert(freeflowHTML.includes('FreeFlow · 分组出杯前 5 位'));assert(freeflowHTML.includes('RANK-4'));assert(!freeflowHTML.includes('RANK-5'));assert(freeflowHTML.includes('DRINK-&lt;A&gt;'));assert(freeflowHTML.includes('&lt;script&gt;'));assert(freeflowHTML.includes('不重复计入营业额'));
 
 const freeflowPayments=c.build({...sample,payments:[{method:'Freeflow-Cash',orders:1,net_rm:75},{method:'Freeflow-DuitNow',orders:1,net_rm:50}]});assert(freeflowPayments.includes('FreeFlow · 现金'));assert(freeflowPayments.includes('FreeFlow · DuitNow'));
+
+const returnHTML=c.build({...sample,freeflow_return:{people:4,returning:2,first:2,members:1,guests:3,member_returning:1,guest_returning:1,avg_sessions:1.5,avg_gap:3,cohort_mature:2,cohort_returned:1,cohort_observing:2,monthly:[{month_day:'2026-10-01',people:4,is_returning:2}],packages:[{package:'KNOW',people:4,is_returning:2}],details:[{name:'<Guest>',type:'访客',returning:true,sessions:2,lifetime_sessions:3,cups:4,first:'2026-09-01',last:'2026-10-20'}]}});
+for(const text of ['FreeFlow · 回头客分析','50.0%','FreeFlow · 每月回访趋势','FreeFlow · 配套回访','FreeFlow · 顾客参与明细','&lt;Guest&gt;','2026-10-20'])assert(returnHTML.includes(text),text);
+assert(!returnHTML.includes('<Guest>'));

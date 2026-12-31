@@ -24,6 +24,20 @@ export function buildFinancialReportHTML(d){
  const freeflow=table('06　FreeFlow 出杯统计',['项目','杯数'],[['已出品总杯数',count(ff.cups)]],'按场次营业日统计，仅计算已出品；待出品及取消不计，FreeFlow 杯数不重复计入营业额。')
   +table('FreeFlow · 分组出杯前 5 位',['排名','分组／订单','已出品杯数'],(ff.top5||[]).slice(0,5).map((x,i)=>[i+1,x.name,count(x.cups)]))
   +table('FreeFlow · 酒款统计',['酒款','已出品杯数'],(ff.drinks||[]).map(x=>[x.name,count(x.cups)]));
+ const fr=d.freeflow_return;
+ const rate=(a,b)=>Number(b)>0?(100*Number(a||0)/Number(b)).toFixed(1)+'%':'—';
+ const returns=fr?table('06A　FreeFlow · 回头客分析',['项目','人数／比例'],[
+  ['已识别顾客',count(fr.people)],['回头客',count(fr.returning)],['回头客比例',rate(fr.returning,fr.people)],
+  ['首次参与',count(fr.first)],['会员',count(fr.members)],['访客',count(fr.guests)],['会员回头客',count(fr.member_returning)],
+  ['访客回头客',count(fr.guest_returning)],['每人平均参与场次',count(fr.avg_sessions)],
+  ['平均回访间隔（天）',fr.avg_gap==null?'—':count(fr.avg_gap)],
+  ['30 天内回访率',rate(fr.cohort_returned,fr.cohort_mature)],
+  ['已满 30 天观察期',count(fr.cohort_mature)],['30 天内回访',count(fr.cohort_returned)],
+  ['观察中',count(fr.cohort_observing)],['未绑定名额',count(fr.unbound_seats)],['整组代点出杯',count(fr.unassigned_cups)]
+ ],'回头客按不同营业日再次参与计算。仅统计已付款且有效的场次；访客身份无法跨设备识别时可能低估回访。')+
+ table('FreeFlow · 每月回访趋势',['月份','已识别','回头客','回头率'],(fr.monthly||[]).map(x=>[String(x.month_day).slice(0,7),count(x.people),count(x.is_returning),rate(x.is_returning,x.people)]))+
+ table('FreeFlow · 配套回访',['配套','已识别','回头客','回头率'],(fr.packages||[]).map(x=>[x.package,count(x.people),count(x.is_returning),rate(x.is_returning,x.people)]))+
+ table('FreeFlow · 顾客参与明细',['顾客','身份','回头客','期间／累计场次','已归属杯数','首次／最近'],(fr.details||[]).map(x=>[x.name,x.type,x.returning?'是':'否',count(x.sessions)+' / '+count(x.lifetime_sessions),count(x.cups),x.first+' / '+x.last]),'场次与杯数按所选结束日统计；整桌代点不归属个人。'):'';
  const adjustments=(d.adjustments||[]).map(x=>[x.business_day+'\n'+x.order_no,x.kind==='refund'?'退款':'补收',method(x.method),amount(x.amount_rm),'于 '+stamp(x.modified_at)+' 修改\n'+(x.note||'—')]);
  const orders=(d.orders||[]).map(x=>[x.business_day+'\n'+x.order_no+'\n'+(x.table_label||'Walk-in'),method(x.payment_method),amount(x.bill_rm),amount(x.net_rm),amount(x.balance_rm),x.amendment_note||'—']);
  return `<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yetipsy ${esc(month)} ${esc(d.start)}_${esc(d.end)}</title><style>
@@ -36,6 +50,7 @@ export function buildFinancialReportHTML(d){
  ${table('04　商品明细 · '+count(products.length)+' 行',['商品／分类／权益类别','原付款方式','杯／份','原价','优惠','商品净额'],products,'先按付款方式排序，同一付款方式内按商品分类和名称排列；同一商品及相同原付款方式合并。商品金额与净实收可能因待补收／退款而不同，差额见订单明细。')}
  ${table('05　补收与退款 · '+count(adjustments.length)+' 笔',['归属营业日／单号','类型','付款方式','金额','修改时间／备注'],adjustments,'这些款项已计入原营业日的每日业绩，不会再次计入修改当天的 sales。')}
  ${freeflow}
+ ${returns}
  <div class="appendix">${table('07　订单明细 · '+count(orders.length)+' 张',['营业日／单号／桌号','付款方式','修订账单','本期净实收','待补／退','修改备注'],orders,'待补／退：正数为待补收，负数为待退款。订单明细完整导出，不受页面显示数量限制。')}</div><p class="footnote">此报表用于店铺经营核对，非税务发票。统计截至生成时已记录的数据；修改记录按原营业日归账。核对：________________　日期：________________</p></body></html>`;
 }
 export async function showFinancialReport(popup,data,{autoPrint=true}={}){

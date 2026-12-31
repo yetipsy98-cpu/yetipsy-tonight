@@ -47,10 +47,19 @@ export function createOwnerReports({db,root,isOwner,notice,businessDay,allowExpo
   pdfWindow=popup;pdfBusy=true;if($('pdf'))$('pdf').disabled=true;
   popup.document.open();popup.document.write('<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>Yetipsy 月报</title><body style="font:16px sans-serif;padding:30px">正在整理完整月报，请稍候…</body></html>');popup.document.close();
   try{
-   const [response,module]=await Promise.all([db.rpc('yt_owner_financial_export',{p_start:start,p_end:end}),import('./financial-pdf.js?v=20261125-reports-dashboard-v39')]);
+   const [response,returnResponse,module]=await Promise.all([db.rpc('yt_owner_financial_export',{p_start:start,p_end:end}),db.rpc('yt_freeflow_return_report',{p_start:start,p_end:end,p_page:1}),import('./financial-pdf.js?v=20261231-monthly-return-v1')]);
    if(ticket!==pdfEpoch||!isOwner()||!(typeof allowExport==='function'?allowExport():allowExport)||popup.closed){if(!popup.closed)popup.close();return;}
    if(response.error)throw Error(response.error.message);
-   await module.showFinancialReport(popup,response.data);
+   if(returnResponse.error||!returnResponse.data)throw Error(returnResponse.error?.message||'回头客报表加载失败');
+   const report=returnResponse.data,details=[...(report.details||[])],pages=Math.ceil(Number(report.people||0)/40);
+   for(let page=2;page<=pages;page++){
+    if(ticket!==pdfEpoch||!isOwner()||popup.closed){if(!popup.closed)popup.close();return;}
+    const next=await db.rpc('yt_freeflow_return_report',{p_start:start,p_end:end,p_page:page});
+    if(next.error||!next.data)throw Error(next.error?.message||'回头客明细加载失败');
+    details.push(...(next.data.details||[]));
+   }
+   if(ticket!==pdfEpoch||!isOwner()||popup.closed){if(!popup.closed)popup.close();return;}
+   await module.showFinancialReport(popup,{...response.data,freeflow_return:{...report,details}});
   }catch(e){if(!popup.closed)popup.close();if(ticket===pdfEpoch)notice(e.message==='owner_only'?'仅限 Owner 导出完整月报':e.message||'PDF 报表加载失败，请重试',true);}
   finally{if(ticket===pdfEpoch){pdfBusy=false;if($('pdf'))$('pdf').disabled=!data||!isOwner()||!(typeof allowExport==='function'?allowExport():allowExport);}}
  }
