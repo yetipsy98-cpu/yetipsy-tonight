@@ -21,7 +21,7 @@ export function multiKdsGroups(data){
  return [...cards.values()].sort((a,b)=>compareKdsTimes(a.time,b.time)||a.key.localeCompare(b.key));
 }
 export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOwner=()=>false,canAnnounce=()=>false,onOverdue=()=>{},notice,onChanged=async()=>{},onStoreBoxes=async()=>{},onEditOrder=null,onProgress=()=>{}}){
- let data=null,host=null,list=null,busy=false,generation=0,pending=null,signature='',rows=[],timer=null,history=null;
+ let data=null,host=null,list=null,busy=false,generation=0,pending=null,signature='',rows=[],timer=null,history=null,readFlight=null,retryAt=0,readFailures=0;
  const reminded=new Map();
  const storageKey=()=>`yt-kds-operation:${getActor()||''}`;
  const rpc=async(action,payload={})=>{const r=await db.rpc('yt_kds_multi',{p_action:action,p_data:payload});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
@@ -78,11 +78,19 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  async function run(operation){if(busy||!operation||!isActive()||!data?.can_manage)return;busy=true;pending=operation;const epoch=generation,key=storageKey();try{sessionStorage.setItem(key,JSON.stringify(operation));}catch{busy=false;pending=null;return notice('无法保存操作请求，请允许浏览器存储后重试。',true);}paint();
   try{const result=await rpc(operation.action,operation.data);sessionStorage.removeItem(key);pending=null;if(epoch!==generation)return;notice({claim:'已接单，本账号负责制作。',release:'已释放，其他账号可以接单。',serve:'已确认出品。',mode:'KDS 模式已更新。',cancel:'已取消所选待出品杯。'}[operation.action]);if(result.boxes?.length)await onStoreBoxes(result.boxes);await onChanged();}
   catch(e){if(epoch!==generation)return;if(e.code){sessionStorage.removeItem(key);pending=null;}notice(errors[e.message]||e.message||'操作结果尚待确认，请重试原请求。',true);}
-  finally{if(epoch===generation){busy=false;await refresh().catch(()=>{});paint();}}
+  finally{if(epoch===generation){busy=false;await refresh(true).catch(()=>{});paint();}}
  }
- function refresh(){return gate.request();}
+ function refresh(force=false){
+  if(!force&&Date.now()<retryAt)return Promise.resolve();
+  if(readFlight&&!force)return readFlight;
+  const epoch=generation;
+  const next=gate.request().then(()=>{if(epoch===generation){retryAt=0;readFailures=0;}})
+   .catch(error=>{if(epoch===generation){readFailures++;retryAt=Date.now()+Math.min(60000,5000*2**Math.min(readFailures-1,4));}throw error;})
+   .finally(()=>{if(readFlight===next)readFlight=null;});
+  readFlight=next;return next;
+ }
  function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&(canAnnounce()||(isKdsVisible()&&!document.hidden)))refresh().catch(()=>{});},5000);}
- function clear(){generation++;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
+ function clear(){generation++;readFlight=null;retryAt=0;readFailures=0;gate.clear();clearInterval(timer);timer=null;data=null;pending=null;signature='';busy=false;host?.remove();list?.remove();history?.remove();reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
  function isOverdueGroup(key){
   if(!isActive()||!data||data.overdue_voice_enabled===false)return false;
   const threshold=(Number(data.overdue_threshold_minutes)||5)*60000,now=Date.now();
