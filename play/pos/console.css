@@ -648,3 +648,13 @@ label,.owner-tools label{color:#dce7dc}.owner-tools small,.order-note small,.pro
 /* Bar focus only hides navigation while the production board is open. */
 body.bar-focus #nav,body.bar-focus #orderTabs{display:none!important}
 #focusKds[aria-pressed=true]{background:#efd09a;color:#18241e;border-color:#efd09a}
+
+/* Keep the multi-cashier control beside the bar board actions. */
+.kds-header-actions{align-items:center;flex-wrap:wrap}
+#kdsModeControls:empty{display:none}
+#kdsModeControls .kds-multi-toolbar{display:flex;align-items:center;gap:7px;margin:0;padding:5px 8px;border-radius:10px}
+#kdsModeControls .kds-mode-title,#kdsModeControls .kds-mode-tools{display:flex;align-items:center;gap:6px}
+#kdsModeControls .kds-mode-title strong{font-size:12px;white-space:nowrap}
+#kdsModeControls [data-kds-mode]{min-height:32px;padding:4px 9px}
+#kdsModeControls .kds-operation-pending{margin:0;padding:5px 8px;font-size:12px}
+#kdsModeControls .kds-inline-help p{right:0}

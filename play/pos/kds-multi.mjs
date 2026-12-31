@@ -25,11 +25,11 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  const rpc=async(action,payload={})=>{const r=await db.rpc('yt_kds_multi',{p_action:action,p_data:payload});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
  const gate=createRefreshGate(async()=>{if(!isActive())return;const epoch=generation;const next=await rpc('snapshot');if(epoch!==generation||!isActive())return;data=next;mount();updateReminders();const nextSignature=JSON.stringify(data);if(nextSignature!==signature||!list.childElementCount){signature=nextSignature;paint();onProgress();}else paintHeader();});
  function mount(){const board=document.getElementById('kdsBoard');if(!board)return;
-  if(!host?.isConnected){host=document.createElement('div');host.className='kds-multi-toolbar';board.before(host);list=document.createElement('div');list.id='multiKdsBoard';list.className='kds-board kds-multi-board';board.after(list);}
+  if(!host?.isConnected){host=document.createElement('div');host.className='kds-multi-toolbar';const controls=document.getElementById('kdsModeControls');if(controls)controls.append(host);else board.before(host);list=document.createElement('div');list.id='multiKdsBoard';list.className='kds-board kds-multi-board';board.after(list);}
   if(!reminderPanel?.isConnected){
    reminderPanel=document.createElement('section');reminderPanel.className='kds-reminder-panel';
    reminderPanel.innerHTML='<div class="kds-overdue-banner" role="status" hidden></div>';
-   host.before(reminderPanel);
+   board.before(reminderPanel);
   }
   const historyRoot=document.getElementById('kdsHistoryDetails');if(!data.can_manage){history?.remove();history=null;pending=null;}if(data.can_manage&&historyRoot&&!history?.isConnected){history=document.createElement('details');history.className='kds-claim-history';history.innerHTML='<summary>接单与出品操作记录</summary><form><input type="date" aria-label="接单记录日期"><button type="submit">查看记录</button></form><div data-kds-audit></div>';historyRoot.append(history);history.querySelector('form').onsubmit=e=>{e.preventDefault();loadHistory().catch(e=>notice(e.message,true));};history.ontoggle=()=>{if(history.open)loadHistory().catch(e=>notice(e.message,true));};}
  }
