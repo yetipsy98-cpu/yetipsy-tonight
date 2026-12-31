@@ -216,3 +216,34 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-holiday-settings>label:not(.ff-settings-toggle),.ff-holiday-settings .ff-pair>label{display:grid;gap:6px}
 .ff-holiday-settings input{min-width:0}
 @media(max-width:600px){.ff-settings .ff-settings-tabs>button{padding:9px 6px}.ff-settings .ff-settings-tabs strong{font-size:14px}.ff-settings .ff-settings-tabs small{font-size:11px}}
+
+/* Keep the customer toolbar within the sheet at every viewport width. */
+.bottom-sheet:has(.ff-shop){width:min(100%,520px);max-width:100%;min-width:0;overflow-x:hidden;overscroll-behavior-x:contain}
+.bottom-sheet:has(.ff-shop) .sheet-head{display:flex;align-items:center;gap:12px;min-width:0;margin-bottom:12px}
+.bottom-sheet:has(.ff-shop) .sheet-head>div{min-width:0;flex:1}
+.bottom-sheet:has(.ff-shop) .sheet-close{flex:0 0 35px}
+#freeflowCustomer,.ff-shop-content,.ff-shop-toolbar{width:100%;max-width:100%;min-width:0}
+.ff-shop-toolbar{display:grid;gap:7px;margin:0 0 12px}
+.ff-shop-toolbar-primary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.ff-shop-toolbar-primary:not(:has(.ff-proxy-tools)){grid-template-columns:1fr}
+.ff-proxy-tools{display:flex;align-items:center;gap:6px;min-width:0}
+.ff-proxy-tools .ff-proxy-header-toggle{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:36px;margin:0;padding:6px 9px;border:1px solid #d7ba7780;border-radius:10px;background:linear-gradient(135deg,#3a3322,#282b24);color:#f0d9a3;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer}
+.ff-proxy-tools .ff-proxy-header-toggle:has(input:checked){background:#d7b875;color:#172017}
+.ff-proxy-tools .ff-proxy-header-toggle input{width:17px;height:17px;min-height:0;padding:0;margin:0;flex:none}
+.ff-proxy-tools .ff-proxy-help-button{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;margin:0;padding:0;border:1px solid #d7ba7780;border-radius:50%;background:#2a332c;color:#f1dbab;font-size:15px;font-weight:800}
+.ff-shop-toolbar-primary .ff-service-bell-entry{min-height:36px;padding:7px 9px;font-size:12px;white-space:normal}
+.ff-shop-toolbar-secondary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(38px,.45fr);gap:6px;align-items:stretch}
+.ff-shop-toolbar-secondary>button{min-width:0;min-height:34px;margin:0;line-height:1.2}
+.ff-shop-toolbar-secondary .ff-feedback-entry{min-height:34px!important;padding:5px 6px!important;font-size:11px!important;white-space:normal;gap:3px}
+.ff-shop-toolbar-secondary .ff-feedback-entry::before{font-size:13px}
+.ff-shop-toolbar-secondary #ffIouOpen::before{content:none}
+.ff-shop-toolbar-secondary .ff-language{min-width:0;padding:5px;font-size:11px}
+.ff-shop-content .ff-menu-grid,.ff-shop-content .ff-shop-tabs{min-width:0}
+.ff-shop-content .ff-menu-item{min-width:0;overflow-wrap:anywhere}
+.ff-shop-content .ff-shop-tabs button{min-width:0}
+@media(max-width:350px){
+ .ff-shop-toolbar-primary{gap:5px}
+ .ff-proxy-tools{gap:4px}
+ .ff-proxy-tools .ff-proxy-header-toggle,.ff-shop-toolbar-primary .ff-service-bell-entry{padding:5px 6px;font-size:11px}
+ .ff-shop-toolbar-primary .ff-service-bell-entry svg{width:13px;height:13px}
+}
