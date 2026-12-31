@@ -698,3 +698,15 @@ body.bar-focus #nav,body.bar-focus #orderTabs{display:none!important}
  #tab-orders .kds-header-actions{width:100%;justify-content:flex-start;gap:6px}
  #tab-orders .kds-header-actions>button{padding:6px 9px;font-size:12px}
 }
+
+/* FreeFlow return analysis is calculated only on request. */
+.ff-return-report{border:1px solid #a9b37b55;background:#203328;border-radius:16px;padding:16px;margin:12px 0 20px}
+.ff-return-report .report-section-title{align-items:center;gap:10px;flex-wrap:wrap}
+.ff-return-report h3,.ff-return-report h4{margin:6px 0 10px}
+.ff-return-report .report-stats{margin:10px 0}
+.ff-return-report .report-stat small{line-height:1.4}
+.ff-return-person{border:1px solid #71826666;border-radius:10px;padding:10px 12px;margin:6px 0;background:#1a2b20}
+.ff-return-person summary{cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ff-return-person summary span,.ff-return-person small,.ff-return-person p,.ff-return-person li{color:#bbcab1;font-size:12px}
+.ff-return-person summary small{margin-left:auto}
+.ff-return-pages{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0}
