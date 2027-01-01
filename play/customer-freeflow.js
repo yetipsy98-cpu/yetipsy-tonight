@@ -1,6 +1,6 @@
 import {readBindingIntent,saveBindingIntent,clearBindingIntent} from './binding-intent.mjs?v=20261126-binding-continuation-v43';
 import {freeflowText,sessionDate,sessionHours,freeflowHistory} from './freeflow-view.mjs?v=20261204-queue-position-v53';
-import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20261114-cart-append-v19';
+import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20270101-location-help-v1';
 import {guestStorageKey,readGuestCredential,ensureGuestCredential,prepareGuestRestore,finishGuestRestore,prepareGuestImport,hasPendingGuestImport,clearGuestDevice} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {ffError,freezeFreeflowRequest,freezeFreeflowBatch} from './freeflow-core.mjs?v=20261127-stock-reasons-v46';
 import {createFreeflowFeedback} from './freeflow-feedback.mjs?v=20261207-feedback-v2';
@@ -164,7 +164,7 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
    for(const item of scrollState){const node=item.cart?root.querySelector('.ff-cart-scroll'):item.el;if(node){node.scrollTop=item.top;node.scrollLeft=item.left;}}
    const restoreFocus=focusId?root.querySelector('#'+focusId):focusProduct?[...root.querySelectorAll('[data-ff-select]')].find(b=>b.dataset.ffSelect===focusProduct):focusQty?[...root.querySelectorAll('[data-ff-qty]')].find(b=>b.dataset.ffQty===focusQty&&b.dataset.delta===focusDelta):null;
    if(restoreFocus&&!restoreFocus.disabled){restoreFocus.focus({preventScroll:true});if(selection&&restoreFocus.setSelectionRange&&restoreFocus.type!=='search')restoreFocus.setSelectionRange(...selection);}
-   const confirm=root.querySelector('#ffConfirm');if(confirm&&singleRetry)confirm.textContent=language()==='en'?'Retry original request':'重试原订单';if(confirm)confirm.onclick=()=>{if(proxy&&(batchRetry||!stockBlocked&&canOrder&&total>0&&total<=remaining)){try{const items=[...cart].map(([product_id,quantity])=>({product_id,quantity}));batchOrder(view,batchRetry||freezeFreeflowBatch(sessionStorage,batchKey,current.member_id,items,note),batchKey,async(accepted,uncertain,draft)=>{batchRetry=uncertain?draft:null;if(accepted){note='';cart.clear();cartOpen=false;tab='queue';}await refresh(true);}).catch(e=>toast(errorText(e),true));}catch(e){toast(errorText(e),true);}}else if(selected&&canOrder)order(confirm,view,async(force,accepted,uncertain,draft)=>{singleRetry=uncertain?draft:(sessionStorage.getItem(singleKey)?singleRetry:null);if(accepted){note='';selected=null;cartOpen=false;tab='queue';}await refresh(force);},note).catch(e=>toast(errorText(e),true));};
+   const confirm=root.querySelector('#ffConfirm');if(confirm&&singleRetry)confirm.textContent=language()==='en'?'Retry original request':'重试原订单';if(confirm)confirm.onclick=()=>{if(proxy&&(batchRetry||!stockBlocked&&canOrder&&total>0&&total<=remaining)){try{const items=[...cart].map(([product_id,quantity])=>({product_id,quantity}));batchOrder(view,batchRetry||freezeFreeflowBatch(sessionStorage,batchKey,current.member_id,items,note),batchKey,async(accepted,uncertain,draft)=>{batchRetry=uncertain?draft:null;if(accepted){note='';cart.clear();cartOpen=false;tab='queue';}await refresh(true);},!!batchRetry).catch(e=>toast(errorText(e),true));}catch(e){toast(errorText(e),true);}}else if(selected&&canOrder)order(confirm,view,async(force,accepted,uncertain,draft)=>{singleRetry=uncertain?draft:(sessionStorage.getItem(singleKey)?singleRetry:null);if(accepted){note='';selected=null;cartOpen=false;tab='queue';}await refresh(force);},note).catch(e=>toast(errorText(e),true));};
   }
   repaint=()=>{if(!document.getElementById('sheetBackdrop')?.classList.contains('hide'))paint(cached);};
   let refreshFlight=null,refreshSequence=0,failures=0;
@@ -209,14 +209,14 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
     if(await checkOrderResult(draft)){accepted=true;}
     else if(!definiteOrderError(e)){uncertain=true;toast(uncertainMessage(),true);}
     else{sessionStorage.removeItem(key);toast(errorText(e),true);}
-   }else{if(!hadDraft)sessionStorage.removeItem(key);if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
+   }else{if(!hadDraft)sessionStorage.removeItem(key);if(e?.code==='location_cancelled'){}else if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
   }finally{
    if(accepted){orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
    mineRevision++;inflight=false;
    if(view===epoch){try{await refresh(true,accepted,uncertain,draft);}catch{root?.querySelectorAll('button').forEach(x=>x.disabled=false);toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}
   }
  }
- async function batchOrder(view,draft,key,refresh){
+ async function batchOrder(view,draft,key,refresh,wasUncertain=false){
   if(inflight)return;inflight=true;mineRevision++;
   document.getElementById('freeflowCustomer')?.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=true);
   let accepted=false,uncertain=false,submitted=false;
@@ -228,7 +228,8 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
     if(await checkOrderResult(draft)){accepted=true;}
     else if(!definiteOrderError(e)){uncertain=true;toast(uncertainMessage(),true);}
     else{sessionStorage.removeItem(key);toast(errorText(e),true);}
-   }else{uncertain=true;toast(errorText(e),true);}
+   }else if(e?.code==='location_cancelled'){uncertain=wasUncertain;if(!wasUncertain)sessionStorage.removeItem(key);}
+   else{uncertain=true;toast(errorText(e),true);}
   }finally{
    if(accepted){orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
    mineRevision++;inflight=false;
