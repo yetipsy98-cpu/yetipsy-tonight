@@ -1,0 +1,33 @@
+const {JSDOM}=require('jsdom');
+const assert=require('node:assert/strict');
+(async()=>{
+ const dom=new JSDOM('<div id="homePage"></div><div id="accountPage"><div class="account-actions"></div></div><div id="sheetBackdrop"><h2 id="sheetTitle"></h2><div id="sheetBody"></div></div>',{url:'https://example.org/play/',pretendToBeVisual:true});
+ for(const k of ['window','document','location','history','sessionStorage','localStorage'])global[k]=dom.window[k];
+ const timers=new Map();let next=0;const nativeTimeout=global.setTimeout;
+ global.setTimeout=(fn,ms,...args)=>{if(ms>=12000){const id=++next;timers.set(id,{fn,ms});return id;}return nativeTimeout(fn,ms,...args);};
+ const nativeClear=global.clearTimeout;global.clearTimeout=id=>{if(timers.has(id))timers.delete(id);else nativeClear(id);};
+ const intervals=[];global.setInterval=(fn,ms)=>{intervals.push({fn,ms});return 100000+intervals.length;};global.clearInterval=()=>{};
+ const row={member_id:'m1',session_id:'s1',name:'SEEK',table_label:'A1',status:'active',starts_at:new Date().toISOString(),ends_at:'2099-01-01T00:00:00Z',cups:0,group_cups:0,group_limit:2,group_pending:0,pending:null,pending_requests:[],group_orders:[],products:[{id:'p1',name:'Mojito',category:'Classic'}],drinks:[],group_drinks:[]};
+ const calls=[];let hold=null,release=null,failOrder=false,statusFound=false;
+ const db={rpc:async(name,p)=>{calls.push({name,p:structuredClone(p||{})});if(name==='yt_freeflow_request_status')return {data:{found:statusFound}};if(name==='yt_play_location_config')return {data:{bell_gps_required:false,freeflow_gps_required:false}};if(p?.p_action==='mine'){if(hold){hold=false;await new Promise(r=>release=r);}return {data:[structuredClone(row)]};}if(p?.p_action==='order'){if(failOrder){failOrder=false;throw Error('network');}return {data:{id:'r1'}};}return {data:{}};}};
+ const {createCustomerFreeflow}=await import('../play/customer-freeflow.js');
+ const ui=createCustomerFreeflow({db,getUser:()=>({id:'u1'}),showSheet(){document.getElementById('sheetBackdrop').classList.remove('hide');},sheetHtml:s=>document.getElementById('sheetBody').innerHTML=s,toast(){}});
+ const q=s=>document.querySelector(s), wait=()=>new Promise(r=>nativeTimeout(r,5));
+ await ui.open();assert.equal(calls[0].p.p_data.live_only,true);assert(calls[0].p.p_data.client_info);
+ assert.equal(timers.size,1);assert.equal([...timers.values()][0].ms,12000);
+ const start=calls.length;await ui.refreshAccess();assert.equal(calls.at(-1).p.p_data.live_only,true);
+ hold=true;const timer=[...timers.entries()][0];timers.delete(timer[0]);const running=timer[1].fn();await wait();
+ assert.equal(typeof release,'function');assert.equal(timers.size,0,'no next poll while a request is pending');
+ const access=ui.refreshAccess();await wait();assert.equal(calls.length,start+2,'matching live read shares the pending request');
+ release();await Promise.all([running,access]);assert.equal(timers.size,1);
+ q('[data-ff-tab="history"]').click();await wait();assert.equal(calls.at(-1).p.p_data.live_only,undefined,'history uses full response');
+ q('[data-ff-tab="menu"]').click();await wait();assert.equal(calls.at(-1).p.p_data.live_only,true,'menu returns to live response');
+ q('[data-ff-select="p1"]').click();q('#ffCartOpen').click();failOrder=true;q('#ffConfirm').click();await wait();
+ const first=calls.find(c=>c.p.p_action==='order');assert(first?.p.p_data.request_id);
+ if(q('#ffConfirm')){q('#ffConfirm').click();await wait();const orders=calls.filter(c=>c.p.p_action==='order');assert.equal(orders.length,2);assert.equal(orders[1].p.p_data.request_id,first.p.p_data.request_id);}
+ q('[data-ff-tab="menu"]').click();await wait();
+ q('[data-ff-select="p1"]').click();q('#ffCartOpen').click();failOrder=true;statusFound=true;q('#ffConfirm').click();await wait();
+ assert.equal(calls.at(-1).p.p_action,'mine');assert(q('[data-ff-tab="queue"]').classList.contains('active'),'confirmed result opens queue');
+ assert.equal(sessionStorage.getItem('yt-ff-order:u1'),null,'confirmed request cleared');
+ ui.clear();assert.equal(timers.size,0);dom.window.close();console.log('PASS FreeFlow read sharing, slow polling, history, order retry identity and cleanup');
+})().catch(e=>{console.error(e);process.exit(1);});
