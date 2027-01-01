@@ -710,3 +710,11 @@ body.bar-focus #nav,body.bar-focus #orderTabs{display:none!important}
 .ff-return-person summary span,.ff-return-person small,.ff-return-person p,.ff-return-person li{color:#bbcab1;font-size:12px}
 .ff-return-person summary small{margin-left:auto}
 .ff-return-pages{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0}
+.ff-last-call-control{border:1px solid #756745;border-radius:14px;padding:12px 15px;margin:12px 0;background:#283226;color:#f0dfb1}
+.ff-last-call-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ff-last-call-head strong,.ff-last-call-head small{display:block}
+.ff-last-call-head small{color:#c0c7b5;margin-top:4px;font-size:.78rem}
+.ff-last-call-head button[aria-checked=true]{background:#e6c98e;color:#17241b}
+.ff-last-call-control details{margin-top:10px}
+.ff-last-call-groups{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ff-last-call-groups label{border:1px solid #68745d;border-radius:8px;padding:7px 10px;cursor:pointer}
