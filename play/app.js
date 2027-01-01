@@ -1,8 +1,8 @@
 import {readBindingIntent,saveBindingIntent,clearBindingIntent} from './binding-intent.mjs?v=20261126-binding-continuation-v43';
 import {hasPendingGuestImport,readGuestCredential} from './freeflow-guest-storage.mjs?v=20261114-cart-append-v19';
 import {createServiceBellClient} from './service-bell-client.mjs?v=20261111-history-entry-fix-v13';
-import {readLocationPolicy,serviceLocation} from './location-policy.mjs?v=20270101-location-help-v1';
-import {createCustomerFreeflow} from './customer-freeflow.js?v=20270101-location-help-v1';
+import {readLocationPolicy,serviceLocation,saveLocationResume,readLocationResume,clearLocationResume} from './location-policy.mjs?v=20270101-location-refresh-v2';
+import {createCustomerFreeflow} from './customer-freeflow.js?v=20270101-location-refresh-v2';
 import {createLuckyBox} from './lucky-box.js?v=20261013-lucky-v2';
 import {buildRewardStacks,rewardAvailability,rewardWindow} from './reward-stacks.js?v=20261009-rewards-v6-2';
 import {createRewardBindingEditor,isBoundReward} from './reward-binding.js?v=20261023-reward-min-zero-v1';
@@ -363,7 +363,7 @@ async function showBell(freeflowTableValue=''){const freeflowTable=String(freefl
  $('bellTableInput').value=freeflowTable||localStorage.getItem('yt-play-table')||'';if(freeflowTable){$('bellTableInput').required=false;$('bellTableInput').closest('.bell-input-label').hidden=true;$('bellForm').querySelector('.table-guide').hidden=true;$('bellTableSource').hidden=false;$('bellTableSource').textContent=(i18n.lang==='zh'?'使用 FreeFlow 桌号：':'Using FreeFlow table: ')+freeflowTable;}
  for(const t of types){const label=document.createElement('label');label.className='bell-type-option';const input=document.createElement('input');input.type='radio';input.name='bellType';input.value=t.id;input.required=true;input.onchange=()=>{$('bellNoteWrap').hidden=t.id!=='other';};const copy=document.createElement('span');copy.className='bell-type-copy';copy.textContent=i18n.lang==='zh'?t.zh:t.en;label.append(input,copy);$('bellTypes').append(label);}
  $('bellForm').onsubmit=e=>{e.preventDefault();const type=$('bellForm').querySelector('[name=bellType]:checked')?.value,table=freeflowTable||$('bellTableInput').value.trim();if(!type||!table)return;
-  pending(e.submitter,async()=>{const policy=await readLocationPolicy(db),position=await serviceLocation(policy.bell_gps_required);unpack(await bellRPC('yt_play_bell_call',{p_table:table,p_type:type,p_note:type==='other'?$('bellNote').value.trim():'',p_lat:position.lat,p_lng:position.lng}));if(!freeflowTable)localStorage.setItem('yt-play-table',table);await showBell(freeflowTable);}).catch(err=>{if(err?.code!=='location_cancelled')$('bellError').textContent=errorText(err);});};
+  pending(e.submitter,async()=>{const policy=await readLocationPolicy(db),position=await serviceLocation(policy.bell_gps_required,{onRefresh:()=>saveLocationResume({kind:'bell',actor:state.user?.id||null,freeflowTable,fromFreeflow:restoreFreeflowAfterBell,table,type,note:type==='other'?$('bellNote').value.trim():''})});unpack(await bellRPC('yt_play_bell_call',{p_table:table,p_type:type,p_note:type==='other'?$('bellNote').value.trim():'',p_lat:position.lat,p_lng:position.lng}));if(!freeflowTable)localStorage.setItem('yt-play-table',table);await showBell(freeflowTable);}).catch(err=>{if(err?.code!=='location_cancelled')$('bellError').textContent=errorText(err);});};
 }
 async function openBellFromFreeflow(tableLabel=''){restoreFreeflowAfterBell=true;try{await showBell(tableLabel);}catch(error){restoreFreeflowAfterBell=false;throw error;}}
 function setupBell(){let button=$('customerServiceBell');if(button)return;button=document.createElement('button');button.id='customerServiceBell';button.type='button';button.className='customer-service-bell';button.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="customerServiceBellLabel"></span>';button.setAttribute('aria-label','Service Bell / 服务铃');button.onclick=()=>showBell().catch(e=>toast(errorText(e),true));document.body.append(button);$('customerServiceBellLabel').textContent=i18n.lang==='zh'?'服务铃':'Service';}
@@ -904,7 +904,29 @@ async function boot(){serviceBell=createServiceBellClient({db,getUser:()=>state.
   const kind=qs.has('claim')?'claim':qs.has('bundle')?'bundle':'gift';try{await previewClaim(qs.get(kind),kind);}catch(e){toast(errorText(e),true);}
  }
  if(!['reset','freeflow','freeflow_restore','bind','box','claim','bundle','gift'].some(k=>qs.has(k))&&pendingBinding()){const intent=pendingBinding();if(state.user){try{await resumePendingBinding();}catch(e){showBindingRecovery(intent,e);}}else if(intent.kind==='freeflow'&&intent.stage==='reserving'){try{await customerFreeflow.requestBind(intent.token);}catch(e){toast(errorText(e),true);}}else renderBindingNotice();}
- if(resumedGuest&&!state.user&&(qs.size===0||waitingBinding?.kind==='freeflow'&&waitingBinding.stage==='reserved'&&qs.get('freeflow')===waitingBinding.token))await customerFreeflow.open();
+ const locationResume=readLocationResume();
+ let restoredLocation=false;
+ if(locationResume){
+  try{
+   if(locationResume.kind==='freeflow'&&(state.user||resumedGuest)){
+    restoredLocation=await customerFreeflow.resumeLocation(locationResume);
+   }else if(locationResume.kind==='bell'&&(locationResume.actor||null)===(state.user?.id||null)&&(!locationResume.fromFreeflow||state.user||resumedGuest)){
+    restoreFreeflowAfterBell=!!locationResume.fromFreeflow;
+    await showBell(locationResume.freeflowTable||'');
+    const form=$('bellForm');
+    if(form){
+     $('bellTableInput').value=locationResume.table||'';
+     const radio=[...form.querySelectorAll('[name=bellType]')].find(el=>el.value===locationResume.type);
+     if(radio){radio.checked=true;radio.dispatchEvent(new Event('change'));}
+     if($('bellNote'))$('bellNote').value=locationResume.note||'';
+    }
+    restoredLocation=true;
+   }
+  }catch(e){console.error('Location screen restore:',e);}
+  clearLocationResume();
+  if(restoredLocation)toast(i18n.lang==='zh'?'画面已恢复，请再次确认以获取定位。':'Screen restored. Confirm again to request location.');
+ }
+ if(!restoredLocation&&resumedGuest&&!state.user&&(qs.size===0||waitingBinding?.kind==='freeflow'&&waitingBinding.stage==='reserved'&&qs.get('freeflow')===waitingBinding.token))await customerFreeflow.open();
 }
 boot().catch(e=>{window.YT_CLIENT_READY='failed';console.error('Boot:',e);shell(false);$('authError').textContent='系统暂时无法启动：'+errorText(e);});
 

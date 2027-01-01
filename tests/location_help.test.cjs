@@ -48,3 +48,27 @@ test('cancelling help does not request location again',async()=>{
   assert.deepEqual(await serviceLocation(false),{lat:null,lng:null});assert.equal(calls,1);
  }finally{env.restore();}
 });
+test('refresh saves the screen before reloading and never resolves a location request',async()=>{
+ const {serviceLocation,saveLocationResume,readLocationResume,clearLocationResume}=await import('../play/location-policy.mjs');
+ const data=new Map(),storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k),removeItem:k=>data.delete(k)};
+ const env=environment((ok,fail)=>fail({code:1}));let reloads=0;
+ window.location={reload:()=>{assert.equal(readLocationResume(storage).kind,'freeflow');reloads++;}};
+ try{
+  const result=serviceLocation(true,{onRefresh:()=>saveLocationResume({kind:'freeflow',cart:[['drink',2]]},storage)});
+  const rejection=assert.rejects(result,e=>e.code==='location_cancelled');
+  await tick();const dialog=env.body.children[0],actions=dialog.children.at(-1);
+  await actions.children[1].onclick();assert.equal(reloads,1);
+  assert.deepEqual(readLocationResume(storage).cart,[['drink',2]]);
+  actions.children[0].onclick();await rejection;clearLocationResume(storage);assert.equal(readLocationResume(storage),null);
+ }finally{env.restore();}
+});
+test('failed screen save does not reload',async()=>{
+ const {serviceLocation}=await import('../play/location-policy.mjs');const env=environment((ok,fail)=>fail({code:1}));let reloads=0;
+ window.location={reload:()=>reloads++};
+ try{
+  const result=serviceLocation(true,{onRefresh:()=>false});const rejection=assert.rejects(result,e=>e.code==='location_cancelled');
+  await tick();const dialog=env.body.children[0],actions=dialog.children.at(-1);
+  await actions.children[1].onclick();assert.equal(reloads,0);assert.match(dialog.children[2].textContent,/无法保存/);
+  actions.children[0].onclick();await rejection;
+ }finally{env.restore();}
+});
