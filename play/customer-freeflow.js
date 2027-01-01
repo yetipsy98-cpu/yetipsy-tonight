@@ -18,12 +18,29 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
 
  const getIdentity=()=>getUser()||(guestToken?{id:'freeflow-guest-'+guestGeneration}:null);
  let timer=null,accessTimer=null,button=null,homeButton=null,epoch=0,accessEpoch=0,accessLoading=false,inflight=false,importing=false;
+ let mineRevision=0;
+ const mineFlights=new Map();
+ const shopVisible=()=>!!document.getElementById('freeflowCustomer')&&!document.getElementById('sheetBackdrop')?.classList.contains('hide');
+ function readMine({full=false,activity=false}={}){
+  const actor=getIdentity()?.id;if(!actor)return Promise.resolve([]);
+  const key=[actor,mineRevision,full?'full':'live',activity?'activity':'read'].join(':');
+  if(mineFlights.has(key))return mineFlights.get(key);
+  const data={...(full?{}:{live_only:true}),...(activity?{client_info:browserInfo()}:{})};
+  const flight=rpc('mine',data).finally(()=>{if(mineFlights.get(key)===flight)mineFlights.delete(key);});
+  mineFlights.set(key,flight);return flight;
+ }
  function activateGuest(token){if(token!==guestToken){guestGeneration++;accessEpoch++;accessLoading=false;clearInterval(accessTimer);accessTimer=null;}guestToken=token;}
  const importReceiptKey='yt-ff-import-receipt-v1';
  const importReceipt=()=>{try{const value=JSON.parse(sessionStorage.getItem(importReceiptKey)||'null');return value?.userId===getUser()?.id&&Date.now()-value.at<10*86400000?value:null;}catch{return null;}};
  const resetReceipt=()=>{try{sessionStorage.removeItem(importReceiptKey);}catch{}};
  const browserInfo=()=>{const ua=String(globalThis.navigator?.userAgent||'');const browser=/MicroMessenger/i.test(ua)?'微信内置浏览器':/Instagram/i.test(ua)?'Instagram内置浏览器':/FBAN|FBAV/i.test(ua)?'Facebook内置浏览器':/Edg\//i.test(ua)?'Edge':/SamsungBrowser/i.test(ua)?'Samsung Internet':/Firefox\//i.test(ua)?'Firefox':/OPR\//i.test(ua)?'Opera':/Chrome\//i.test(ua)?'Chrome':/Safari\//i.test(ua)?'Safari':'未知浏览器';const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac OS X/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'未知系统';return{browser,os,in_app:/MicroMessenger|Instagram|FBAN|FBAV/i.test(ua)};};
  const requestData=(_action,data)=>data;
+ async function checkOrderResult(draft){
+  if(!draft?.request_id)return null;
+  try{const {data,error}=await db.rpc('yt_freeflow_request_status',{p_request_id:draft.request_id,p_credential:guestToken&&!getUser()?guestToken:null});return error?null:data?.found===true?true:null;}catch{return null;}
+ }
+ const definiteOrderError=e=>!!e?.code&&/^[0-9A-Z]{5}$/.test(e.code)&&!['57014','55P03','40P01','40001'].includes(e.code);
+ const uncertainMessage=()=>language()==='en'?'Order not confirmed. Retry the same request or ask staff.':'订单结果尚未确认，请使用原请求重试或联系员工。';
  const guestRPC=async(action,credential,data={})=>{data=requestData(action,data);const r=await db.rpc('yt_freeflow_guest',{p_action:action,p_credential:credential,p_data:data});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
  const rpc=async(action,data={})=>{data=requestData(action,data);if(guestToken&&!getUser())return guestRPC(action,guestToken,data);const r=await db.rpc('yt_freeflow',{p_action:action,p_data:data});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
  const endedNotice=s=>s?.status==='expired'&&Number.isFinite(Date.parse(s.ends_at))&&Date.now()<Date.parse(s.ends_at)+30*60*1000;
@@ -40,7 +57,7 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
   button.onclick=homeButton.onclick=()=>open().catch(e=>toast(errorText(e),true));const guestButton=document.getElementById('guestFreeflowOpen');if(guestButton)guestButton.onclick=button.onclick;
  }
  async function refreshAccess(){if(guestToken&&!getUser()&&readGuestCredential(localStorage)!==guestToken){clearGuestDevice(localStorage);leaveGuest();return;}mount();const actor=getIdentity()?.id;if(!actor){availability([]);return;}if(accessLoading)return;const version=accessEpoch;accessLoading=true;
-  try{const rows=await rpc('mine');if(version!==accessEpoch||getIdentity()?.id!==actor)return;availability(rows||[]);return rows;}catch(error){if(guestToken&&error.message==='guest_token_invalid'){try{localStorage.removeItem(guestStorageKey);}catch{}leaveGuest();return [];}throw error;}finally{if(version===accessEpoch)accessLoading=false;if(version===accessEpoch&&getIdentity()?.id===actor&&!accessTimer)accessTimer=setInterval(()=>{if(!document.hidden)refreshAccess().catch(()=>{});},10000);}
+  try{const rows=await readMine();if(version!==accessEpoch||getIdentity()?.id!==actor)return;availability(rows||[]);return rows;}catch(error){if(guestToken&&error.message==='guest_token_invalid'){try{localStorage.removeItem(guestStorageKey);}catch{}leaveGuest();return [];}throw error;}finally{if(version===accessEpoch)accessLoading=false;if(version===accessEpoch&&getIdentity()?.id===actor&&!accessTimer)accessTimer=setInterval(()=>{if(!document.hidden&&!shopVisible())refreshAccess().catch(()=>{});},30000);}
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&getIdentity())refreshAccess().catch(()=>{});});
  async function resumeGuest(){if(getUser())return false;const credential=readGuestCredential(localStorage);if(!credential)return false;try{const rows=await guestRPC('mine',credential);if(!hasAccess(rows||[])){leaveGuest();return false;}activateGuest(credential);mount();availability(rows);onGuestMode(!getUser());await refreshAccess();return !!guestToken;}catch(error){if(error.message==='guest_token_invalid'){try{localStorage.removeItem(guestStorageKey);}catch{}leaveGuest();return false;}throw error;}}
@@ -81,9 +98,14 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
  }
  async function restore(token){const credential=prepareGuestRestore(localStorage,token);await guestRPC('restore',credential,{token});finishGuestRestore(localStorage,credential);activateGuest(credential);onGuestMode(!getUser());await refreshAccess();const u=new URL(location.href);u.searchParams.delete('freeflow_restore');history.replaceState(null,'',u.href);toast(t('restored'));await open();}
  async function open(initialTab='menu'){
-  if(!getIdentity())throw Error('freeflow_member_missing');clearInterval(timer);mount();chooserPaint=null;
+  if(!getIdentity())throw Error('freeflow_member_missing');clearTimeout(timer);mount();chooserPaint=null;
   const view=++epoch;orderNotice=false;viewMode=initialTab==='history'?'history':'order';let tab=initialTab,month='',note='',selected=null,cached=[],signature=null,proxy=false,cart=new Map(),batchRetry=null,cartOpen=false,search='';
+  const singleKey='yt-ff-order:'+getIdentity().id;let singleRetry=null;
+  try{singleRetry=JSON.parse(sessionStorage.getItem(singleKey)||'null');if(singleRetry?.request_id){selected={member_id:singleRetry.member_id,product_id:singleRetry.product_id};note=singleRetry.note||'';}else singleRetry=null;}catch{}
   const batchKey='yt-ff-batch:'+getIdentity().id;try{batchRetry=JSON.parse(sessionStorage.getItem(batchKey)||'null');if(batchRetry?.items){proxy=true;cartOpen=true;cart=new Map(batchRetry.items.map(i=>[i.product_id,i.quantity]));note=batchRetry.note||'';}}catch{}
+  if(singleRetry&&await checkOrderResult(singleRetry)){sessionStorage.removeItem(singleKey);singleRetry=null;selected=null;note='';tab='queue';orderNotice=true;}
+  if(batchRetry&&await checkOrderResult(batchRetry)){sessionStorage.removeItem(batchKey);batchRetry=null;proxy=false;cartOpen=false;cart.clear();note='';tab='queue';orderNotice=true;}
+  if(view!==epoch)return;
   showSheet(t(initialTab==='history'?'history':'order'),'FREEFLOW');sheetHtml(`<div class="ff-shop" id="freeflowCustomer"><div class="ff-shop-empty">${esc(t('loading'))}</div></div>`);
   const glass='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 10h28L24 27 10 10Zm14 17v12m-8 0h16M14 15h20M29 6l-8 15"/></svg>';
   function historyView(data){
@@ -120,21 +142,21 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
     ${tab==='menu'?`
      ${pending&&!proxy?`<button type="button" class="ff-order-waiting" id="ffViewPending">${esc(t('pending'))} · ${ownPending.length} ${esc(t('cups'))}</button>`:''}
      <label class="ff-menu-search"><span class="ff-search-label">${esc(t('search_drinks'))}</span><input id="ffDrinkSearch" type="search" placeholder="${esc(t('search_drinks'))}" value="${esc(search)}" autocomplete="off"></label>
-     <section class="ff-menu-grid ff-menu-category-grid" aria-label="${esc(t('menu'))}">${current.products.map(p=>{const qty=proxy?(cart.get(p.id)||0):(chosen?.id===p.id?1:0);return `<button type="button" class="ff-menu-item${qty?' selected':''}${p.sold_out?' is-sold-out':''}" data-ff-select="${esc(p.id)}" data-search="${esc(p.name.toLowerCase())}" aria-label="${esc(p.name)}${qty?' · '+qty:''}" aria-pressed="${!!qty}" ${!p.sold_out&&canOrder&&!batchRetry&&(!proxy||total<remaining)?'':'disabled'}><span class="ff-menu-art">${glass}</span><span class="ff-menu-name">${esc(p.name)}</span><span class="ff-menu-select" aria-hidden="true">${p.sold_out?(language()==='en'?'Sold out':'缺货'):(qty||'+')}</span></button>`;}).join('')||`<div class="ff-shop-empty">${esc(t('no_drinks'))}</div>`}</section><p class="ff-shop-empty" id="ffSearchEmpty" hidden>${esc(t('no_matches'))}</p>
+     <section class="ff-menu-grid ff-menu-category-grid" aria-label="${esc(t('menu'))}">${current.products.map(p=>{const qty=proxy?(cart.get(p.id)||0):(chosen?.id===p.id?1:0);return `<button type="button" class="ff-menu-item${qty?' selected':''}${p.sold_out?' is-sold-out':''}" data-ff-select="${esc(p.id)}" data-search="${esc(p.name.toLowerCase())}" aria-label="${esc(p.name)}${qty?' · '+qty:''}" aria-pressed="${!!qty}" ${!p.sold_out&&canOrder&&!batchRetry&&!singleRetry&&(!proxy||total<remaining)?'':'disabled'}><span class="ff-menu-art">${glass}</span><span class="ff-menu-name">${esc(p.name)}</span><span class="ff-menu-select" aria-hidden="true">${p.sold_out?(language()==='en'?'Sold out':'缺货'):(qty||'+')}</span></button>`;}).join('')||`<div class="ff-shop-empty">${esc(t('no_drinks'))}</div>`}</section><p class="ff-shop-empty" id="ffSearchEmpty" hidden>${esc(t('no_matches'))}</p>
      <footer class="ff-order-dock ff-cart-dock"><div><span>${esc(t(proxy?'proxy':'self_order'))}</span><strong>${count?esc(t('proxy_selected',{count})):esc(t('none'))}</strong></div><button id="ffCartOpen" type="button" ${count||batchRetry?'':'disabled'}>${esc(t('view_cart'))}<span class="ff-cart-count">${count}</span></button></footer>`:tab==='queue'?pendingView:historyView(data)}
    </div>
-   ${tab==='menu'?`<div class="ff-cart-backdrop" ${cartOpen?'':'hidden'}><section class="ff-cart-drawer" role="dialog" aria-modal="true" aria-labelledby="ffCartTitle"><header><div><span class="ff-shop-overline">${esc(t(proxy?'proxy':'self_order'))}</span><h3 id="ffCartTitle">${esc(t('cart'))}<small>${esc(t('proxy_selected',{count}))}</small></h3></div><button type="button" id="ffCartClose" aria-label="${esc(t('close_cart'))}">✕</button></header><div class="ff-cart-scroll"><div class="ff-cart-queue"><strong>${esc(t('group_queue',{waiting,limit}))}</strong><span>${esc(t('group_remaining',{count:remaining}))}</span></div>${proxy?`<div class="ff-cart-mode-note"><strong>${esc(t('proxy'))}</strong><p>${esc(t('proxy_order_help'))}</p><small>${esc(t('shared_limit_help'))}</small></div>`:''}<section class="ff-proxy-cart">${picked.map(([id,quantity])=>`<div><strong>${esc(current.products.find(p=>p.id===id)?.name||'Drink')}${current.products.find(p=>p.id===id)?.sold_out?' · '+(language()==='en'?'Sold out':'缺货'):''}</strong><span><button type="button" data-ff-qty="${esc(id)}" data-delta="-1" aria-label="${esc(t('remove_drink'))}" ${batchRetry||inflight?'disabled':''}>−</button><b>${quantity}</b><button type="button" data-ff-qty="${esc(id)}" data-delta="1" aria-label="${esc(t('add_drink'))}" ${!proxy||batchRetry||inflight||total>=remaining||current.products.find(p=>p.id===id)?.sold_out?'disabled':''}>＋</button></span></div>`).join('')}</section>${count?'':`<p class="ff-cart-empty">${esc(t('cart_empty'))}</p>`}${stockBlocked?`<p class="ff-cart-warning" role="status">${language()==='en'?'Remove sold-out drinks before ordering.':'购物车内有缺货酒款，请移除或更换后再点单。'}</p>`:''}${proxy&&total>remaining&&!batchRetry?`<p class="ff-cart-warning" role="status">${esc(t('cart_changed'))}</p>`:''}<label class="ff-note-field"><span>${esc(t('note'))}<small>${esc(t('note_optional'))}</small></span><textarea id="ffOrderNote" rows="2" maxlength="160" placeholder="${esc(t('note_hint'))}" ${canOrder&&!batchRetry?'':'disabled'}>${esc(note)}</textarea></label>${count&&!batchRetry?`<button type="button" class="ff-cart-clear" id="ffCartClear">${esc(t('clear_cart'))}</button>`:''}</div><footer class="ff-cart-checkout"><div><span>${esc(t('proxy_selected',{count}))}</span><small>${esc(t('group_remaining',{count:remaining}))}</small></div><button id="ffConfirm" type="button" data-ff-member="${esc(current.member_id)}" data-ff-drink="${esc(chosen?.id||'')}" ${batchRetry||!stockBlocked&&count>0&&(!proxy||total<=remaining)&&canOrder?'':'disabled'}>${esc(t(batchRetry?'retry_order':'confirm'))}</button></footer></section></div>`:''}`;
-   const sheetHead=document.querySelector('.sheet-head');sheetHead?.querySelector('.ff-proxy-header-actions')?.remove();if(tab==='menu'&&sheetHead){const actions=document.createElement('div');actions.className='ff-proxy-header-actions';actions.innerHTML=`<label class="ff-proxy-header-toggle"><input type="checkbox" id="ffProxy" ${proxy?'checked':''} ${batchRetry||inflight?'disabled':''}><span>${language()==='en'?'Order for table':'代整桌点单'}</span></label><button type="button" class="ff-proxy-help-button" aria-label="${language()==='en'?'About ordering for the table':'代点说明'}">?</button>`;sheetHead.insertBefore(actions,sheetHead.querySelector('.sheet-close'));actions.querySelector('#ffProxy').onchange=e=>{proxy=e.target.checked;selected=null;cart.clear();cartOpen=false;paint(cached);};actions.querySelector('.ff-proxy-help-button').onclick=openProxyHelp;}
+   ${tab==='menu'?`<div class="ff-cart-backdrop" ${cartOpen?'':'hidden'}><section class="ff-cart-drawer" role="dialog" aria-modal="true" aria-labelledby="ffCartTitle"><header><div><span class="ff-shop-overline">${esc(t(proxy?'proxy':'self_order'))}</span><h3 id="ffCartTitle">${esc(t('cart'))}<small>${esc(t('proxy_selected',{count}))}</small></h3></div><button type="button" id="ffCartClose" aria-label="${esc(t('close_cart'))}">✕</button></header><div class="ff-cart-scroll"><div class="ff-cart-queue"><strong>${esc(t('group_queue',{waiting,limit}))}</strong><span>${esc(t('group_remaining',{count:remaining}))}</span></div>${proxy?`<div class="ff-cart-mode-note"><strong>${esc(t('proxy'))}</strong><p>${esc(t('proxy_order_help'))}</p><small>${esc(t('shared_limit_help'))}</small></div>`:''}<section class="ff-proxy-cart">${picked.map(([id,quantity])=>`<div><strong>${esc(current.products.find(p=>p.id===id)?.name||'Drink')}${current.products.find(p=>p.id===id)?.sold_out?' · '+(language()==='en'?'Sold out':'缺货'):''}</strong><span><button type="button" data-ff-qty="${esc(id)}" data-delta="-1" aria-label="${esc(t('remove_drink'))}" ${batchRetry||singleRetry||inflight?'disabled':''}>−</button><b>${quantity}</b><button type="button" data-ff-qty="${esc(id)}" data-delta="1" aria-label="${esc(t('add_drink'))}" ${!proxy||batchRetry||inflight||total>=remaining||current.products.find(p=>p.id===id)?.sold_out?'disabled':''}>＋</button></span></div>`).join('')}</section>${count?'':`<p class="ff-cart-empty">${esc(t('cart_empty'))}</p>`}${stockBlocked?`<p class="ff-cart-warning" role="status">${language()==='en'?'Remove sold-out drinks before ordering.':'购物车内有缺货酒款，请移除或更换后再点单。'}</p>`:''}${proxy&&total>remaining&&!batchRetry?`<p class="ff-cart-warning" role="status">${esc(t('cart_changed'))}</p>`:''}<label class="ff-note-field"><span>${esc(t('note'))}<small>${esc(t('note_optional'))}</small></span><textarea id="ffOrderNote" rows="2" maxlength="160" placeholder="${esc(t('note_hint'))}" ${canOrder&&!batchRetry?'':'disabled'}>${esc(note)}</textarea></label>${count&&!batchRetry?`<button type="button" class="ff-cart-clear" id="ffCartClear">${esc(t('clear_cart'))}</button>`:''}</div><footer class="ff-cart-checkout"><div><span>${esc(t('proxy_selected',{count}))}</span><small>${esc(t('group_remaining',{count:remaining}))}</small></div><button id="ffConfirm" type="button" data-ff-member="${esc(current.member_id)}" data-ff-drink="${esc(chosen?.id||'')}" ${batchRetry||!stockBlocked&&count>0&&(!proxy||total<=remaining)&&canOrder?'':'disabled'}>${esc(t(batchRetry?'retry_order':'confirm'))}</button></footer></section></div>`:''}`;
+   const sheetHead=document.querySelector('.sheet-head');sheetHead?.querySelector('.ff-proxy-header-actions')?.remove();if(tab==='menu'&&sheetHead){const actions=document.createElement('div');actions.className='ff-proxy-header-actions';actions.innerHTML=`<label class="ff-proxy-header-toggle"><input type="checkbox" id="ffProxy" ${proxy?'checked':''} ${batchRetry||singleRetry||inflight?'disabled':''}><span>${language()==='en'?'Order for table':'代整桌点单'}</span></label><button type="button" class="ff-proxy-help-button" aria-label="${language()==='en'?'About ordering for the table':'代点说明'}">?</button>`;sheetHead.insertBefore(actions,sheetHead.querySelector('.sheet-close'));actions.querySelector('#ffProxy').onchange=e=>{proxy=e.target.checked;selected=null;cart.clear();cartOpen=false;paint(cached);};actions.querySelector('.ff-proxy-help-button').onclick=openProxyHelp;}
    bindLanguage(root);
    root.querySelector('#ffServiceBell')?.addEventListener('click',()=>onServiceBell(current.table_label||'').catch(e=>toast(errorText(e),true)));root.querySelector('#ffFeedbackOpen')?.addEventListener('click',()=>feedback.open().catch(e=>toast(errorText(e),true)));
-   root.querySelectorAll('[data-ff-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.ffTab;viewMode=tab==='history'?'history':'order';paint(cached);});
+   root.querySelectorAll('[data-ff-tab]').forEach(b=>b.onclick=()=>{const previous=tab;tab=b.dataset.ffTab;viewMode=tab==='history'?'history':'order';paint(cached);if(previous==='history'||tab==='history')refresh(true).catch(e=>toast(errorText(e),true));});
    root.querySelector('#ffCartOpen')?.addEventListener('click',()=>{cartOpen=true;paint(cached);root.querySelector('#ffCartClose')?.focus();});
    const closeCart=()=>{if(inflight)return;cartOpen=false;paint(cached);root.querySelector('#ffCartOpen')?.focus();};
    root.querySelector('#ffCartClose')?.addEventListener('click',closeCart);const backdrop=root.querySelector('.ff-cart-backdrop');if(backdrop){backdrop.onclick=e=>{if(e.target===backdrop)closeCart();};backdrop.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeCart();}else if(e.key==='Tab'){const focusable=[...backdrop.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled)')],first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};}
-   root.querySelector('#ffCartClear')?.addEventListener('click',()=>{if(inflight||batchRetry)return;cart.clear();selected=null;note='';paint(cached);root.querySelector('#ffCartClose')?.focus();});
-   root.querySelectorAll('[data-ff-qty]').forEach(b=>b.onclick=()=>{if(inflight||batchRetry)return;const id=b.dataset.ffQty,next=(cart.get(id)||0)+Number(b.dataset.delta);if(!proxy){if(Number(b.dataset.delta)<0)selected=null;}else if(next<=0)cart.delete(id);else if(Number(b.dataset.delta)<0||total<remaining&&!current.products.find(p=>p.id===id)?.sold_out)cart.set(id,next);paint(cached);const focus=[...root.querySelectorAll('[data-ff-qty]')].find(x=>x.dataset.ffQty===id&&x.dataset.delta===b.dataset.delta&&!x.disabled);(focus||root.querySelector('#ffCartClose'))?.focus();});
-   root.querySelectorAll('[data-ff-select]').forEach(b=>b.onclick=()=>{if(!canOrder||inflight||batchRetry||current.products.find(p=>p.id===b.dataset.ffSelect)?.sold_out)return;if(proxy){if(total<remaining)cart.set(b.dataset.ffSelect,(cart.get(b.dataset.ffSelect)||0)+1);paint(cached);return;}selected=selected?.product_id===b.dataset.ffSelect?null:{member_id:current.member_id,product_id:b.dataset.ffSelect};paint(cached);});
-   const noteInput=root.querySelector('#ffOrderNote');if(noteInput)noteInput.oninput=()=>{note=noteInput.value;};const save=root.querySelector('#ffSaveMember');if(save)save.onclick=()=>saveToMember().catch(e=>toast(errorText(e),true));
+   root.querySelector('#ffCartClear')?.addEventListener('click',()=>{if(inflight||batchRetry||singleRetry)return;cart.clear();selected=null;note='';paint(cached);root.querySelector('#ffCartClose')?.focus();});
+   root.querySelectorAll('[data-ff-qty]').forEach(b=>b.onclick=()=>{if(inflight||batchRetry||singleRetry)return;const id=b.dataset.ffQty,next=(cart.get(id)||0)+Number(b.dataset.delta);if(!proxy){if(Number(b.dataset.delta)<0)selected=null;}else if(next<=0)cart.delete(id);else if(Number(b.dataset.delta)<0||total<remaining&&!current.products.find(p=>p.id===id)?.sold_out)cart.set(id,next);paint(cached);const focus=[...root.querySelectorAll('[data-ff-qty]')].find(x=>x.dataset.ffQty===id&&x.dataset.delta===b.dataset.delta&&!x.disabled);(focus||root.querySelector('#ffCartClose'))?.focus();});
+   root.querySelectorAll('[data-ff-select]').forEach(b=>b.onclick=()=>{if(!canOrder||inflight||batchRetry||singleRetry||current.products.find(p=>p.id===b.dataset.ffSelect)?.sold_out)return;if(proxy){if(total<remaining)cart.set(b.dataset.ffSelect,(cart.get(b.dataset.ffSelect)||0)+1);paint(cached);return;}selected=selected?.product_id===b.dataset.ffSelect?null:{member_id:current.member_id,product_id:b.dataset.ffSelect};paint(cached);});
+   const noteInput=root.querySelector('#ffOrderNote');if(noteInput){noteInput.readOnly=!!singleRetry;noteInput.oninput=()=>{note=noteInput.value;};}const save=root.querySelector('#ffSaveMember');if(save)save.onclick=()=>saveToMember().catch(e=>toast(errorText(e),true));
    const select=root.querySelector('#ffHistoryMonth');if(select)select.onchange=()=>{month=select.value;paint(cached);};
    const filterMenu=()=>{let visible=0;root.querySelectorAll('[data-ff-select]').forEach(b=>{b.hidden=!b.dataset.search.includes(search.trim().toLowerCase());if(!b.hidden)visible++;});const empty=root.querySelector('#ffSearchEmpty');if(empty)empty.hidden=visible>0;};
    const searchInput=root.querySelector('#ffDrinkSearch');if(searchInput){searchInput.oninput=()=>{search=searchInput.value;filterMenu();};filterMenu();}
@@ -142,24 +164,79 @@ export function createCustomerFreeflow({db,getUser,showSheet,sheetHtml,toast,onG
    for(const item of scrollState){const node=item.cart?root.querySelector('.ff-cart-scroll'):item.el;if(node){node.scrollTop=item.top;node.scrollLeft=item.left;}}
    const restoreFocus=focusId?root.querySelector('#'+focusId):focusProduct?[...root.querySelectorAll('[data-ff-select]')].find(b=>b.dataset.ffSelect===focusProduct):focusQty?[...root.querySelectorAll('[data-ff-qty]')].find(b=>b.dataset.ffQty===focusQty&&b.dataset.delta===focusDelta):null;
    if(restoreFocus&&!restoreFocus.disabled){restoreFocus.focus({preventScroll:true});if(selection&&restoreFocus.setSelectionRange&&restoreFocus.type!=='search')restoreFocus.setSelectionRange(...selection);}
-   const confirm=root.querySelector('#ffConfirm');if(confirm)confirm.onclick=()=>{if(proxy&&(batchRetry||!stockBlocked&&canOrder&&total>0&&total<=remaining)){try{const items=[...cart].map(([product_id,quantity])=>({product_id,quantity}));batchOrder(view,batchRetry||freezeFreeflowBatch(sessionStorage,batchKey,current.member_id,items,note),batchKey,async(accepted,uncertain,draft)=>{batchRetry=uncertain?draft:null;if(accepted){note='';cart.clear();cartOpen=false;tab='queue';}await refresh(true);}).catch(e=>toast(errorText(e),true));}catch(e){toast(errorText(e),true);}}else if(selected&&canOrder)order(confirm,view,async(force,accepted)=>{if(accepted){note='';tab='queue';}await refresh(force);},note).catch(e=>toast(errorText(e),true));};
+   const confirm=root.querySelector('#ffConfirm');if(confirm&&singleRetry)confirm.textContent=language()==='en'?'Retry original request':'重试原订单';if(confirm)confirm.onclick=()=>{if(proxy&&(batchRetry||!stockBlocked&&canOrder&&total>0&&total<=remaining)){try{const items=[...cart].map(([product_id,quantity])=>({product_id,quantity}));batchOrder(view,batchRetry||freezeFreeflowBatch(sessionStorage,batchKey,current.member_id,items,note),batchKey,async(accepted,uncertain,draft)=>{batchRetry=uncertain?draft:null;if(accepted){note='';cart.clear();cartOpen=false;tab='queue';}await refresh(true);}).catch(e=>toast(errorText(e),true));}catch(e){toast(errorText(e),true);}}else if(selected&&canOrder)order(confirm,view,async(force,accepted,uncertain,draft)=>{singleRetry=uncertain?draft:(sessionStorage.getItem(singleKey)?singleRetry:null);if(accepted){note='';selected=null;cartOpen=false;tab='queue';}await refresh(force);},note).catch(e=>toast(errorText(e),true));};
   }
   repaint=()=>{if(!document.getElementById('sheetBackdrop')?.classList.contains('hide'))paint(cached);};
-  async function refresh(force=false,reportActivity=false){const actor=getIdentity()?.id;if(!actor)return;let data;try{data=await rpc('mine',reportActivity?{client_info:browserInfo()}:{});}catch(error){if(guestToken&&!getUser()&&error.message==='guest_token_invalid'){clearGuestDevice(localStorage);leaveGuest();}throw error;}if(view!==epoch)return;if(getIdentity()?.id!==actor||!document.getElementById('freeflowCustomer')||document.getElementById('sheetBackdrop')?.classList.contains('hide')){clearInterval(timer);return;}availability(data||[]);if(view!==epoch||inflight)return;cached=data||[];const next=JSON.stringify(cached);if(!force&&signature===next)return;signature=next;paint(cached);}
-  await refresh(true,true);if(view===epoch)timer=setInterval(()=>{if(!document.hidden)refresh().catch(()=>{});},5000);
+  let refreshFlight=null,refreshSequence=0,failures=0;
+  async function refresh(force=false,reportActivity=false){
+   const actor=getIdentity()?.id;if(!actor)return;
+   if(refreshFlight&&!force&&!reportActivity)return refreshFlight;
+   const sequence=++refreshSequence,full=tab==='history';
+   const next=(async()=>{
+    let data;try{data=await readMine({full,activity:reportActivity});}
+    catch(error){if(guestToken&&!getUser()&&error.message==='guest_token_invalid'){clearGuestDevice(localStorage);leaveGuest();}throw error;}
+    if(view!==epoch||sequence!==refreshSequence)return;
+    if(getIdentity()?.id!==actor||!shopVisible()){clearTimeout(timer);return;}
+    availability(data||[]);if(inflight)return;
+    cached=data||[];const signatureNext=JSON.stringify(cached);if(!force&&signature===signatureNext)return;
+    signature=signatureNext;paint(cached);if(!full&&tab==='history')await refresh(true);
+   })();
+   refreshFlight=next;
+   try{return await next;}finally{if(refreshFlight===next)refreshFlight=null;}
+  }
+  function scheduleRefresh(delay=tab==='history'?60000:12000){
+   clearTimeout(timer);if(view!==epoch)return;
+   timer=setTimeout(async()=>{
+    if(view!==epoch||!shopVisible())return;
+    if(document.hidden){scheduleRefresh(12000);return;}
+    try{await refresh();failures=0;}catch{failures++;}
+    scheduleRefresh(Math.min(60000,(tab==='history'?60000:12000)*2**Math.min(failures,3)));
+   },delay);
+  }
+  await refresh(true,true);if(view===epoch)scheduleRefresh();
+
  }
- async function order(b,view,refresh,note=''){if(inflight)return;inflight=true;const root=document.getElementById('freeflowCustomer');root?.querySelectorAll('button').forEach(x=>x.disabled=true);const key='yt-ff-order:'+getIdentity().id;let accepted=false;
- try{const draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
- catch(e){if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
- finally{inflight=false;if(view===epoch){try{await refresh(true,accepted);}catch{root?.querySelectorAll('button').forEach(x=>x.disabled=false);toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}}
+ async function order(b,view,refresh,note=''){
+  if(inflight)return;inflight=true;mineRevision++;
+  const root=document.getElementById('freeflowCustomer');root?.querySelectorAll('button').forEach(x=>x.disabled=true);
+  const key='yt-ff-order:'+getIdentity().id,hadDraft=!!sessionStorage.getItem(key);let accepted=false,uncertain=false,submitted=false,draft;
+  try{
+   draft=freezeFreeflowRequest(sessionStorage,key,b.dataset.ffMember,b.dataset.ffDrink,undefined,note);b.textContent=t('sending');
+   const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;
+   submitted=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;
+  }catch(e){
+   if(submitted){
+    if(await checkOrderResult(draft)){accepted=true;}
+    else if(!definiteOrderError(e)){uncertain=true;toast(uncertainMessage(),true);}
+    else{sessionStorage.removeItem(key);toast(errorText(e),true);}
+   }else{if(!hadDraft)sessionStorage.removeItem(key);if(e.code===1||e.code===2||e.code===3)toast(t('gps_failed'),true);else toast(errorText(e),true);}
+  }finally{
+   if(accepted){orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
+   mineRevision++;inflight=false;
+   if(view===epoch){try{await refresh(true,accepted,uncertain,draft);}catch{root?.querySelectorAll('button').forEach(x=>x.disabled=false);toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}
+  }
  }
- async function batchOrder(view,draft,key,refresh){if(inflight)return;inflight=true;document.getElementById('freeflowCustomer')?.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=true);let accepted=false,uncertain=false;
- try{const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;uncertain=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;uncertain=false;orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
- catch(e){if(!uncertain||e.code){uncertain=false;sessionStorage.removeItem(key);}toast(errorText(e),true);}
- finally{inflight=false;if(view===epoch)try{await refresh(accepted,uncertain,draft);}catch{toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}}
+ async function batchOrder(view,draft,key,refresh){
+  if(inflight)return;inflight=true;mineRevision++;
+  document.getElementById('freeflowCustomer')?.querySelectorAll('button,input,textarea').forEach(x=>x.disabled=true);
+  let accepted=false,uncertain=false,submitted=false;
+  try{
+   const policy=await readLocationPolicy(db),p=await serviceLocation(policy.freeflow_gps_required);if(view!==epoch)return;
+   submitted=true;await rpc('order',{...draft,lat:p.lat,lng:p.lng});accepted=true;
+  }catch(e){
+   if(submitted){
+    if(await checkOrderResult(draft)){accepted=true;}
+    else if(!definiteOrderError(e)){uncertain=true;toast(uncertainMessage(),true);}
+    else{sessionStorage.removeItem(key);toast(errorText(e),true);}
+   }else{uncertain=true;toast(errorText(e),true);}
+  }finally{
+   if(accepted){orderNotice=true;sessionStorage.removeItem(key);toast(t('sent'));}
+   mineRevision++;inflight=false;
+   if(view===epoch)try{await refresh(accepted,uncertain,draft);}catch{toast(t(accepted?'submitted_refresh_failed':'refresh_failed'),true);}
+  }
  }
  async function saveToMember(){if(inflight)return;prepareGuestImport(localStorage);if(getUser())return importPending();await closeSheet();clear();await onImportLogin();}
  async function importPending(options={}){if(importing||!getUser()||!hasPendingGuestImport(localStorage))return false;importing=true;const save=document.getElementById('ffSaveMember');if(save)save.disabled=true;try{const credential=readGuestCredential(localStorage);const {error}=await db.rpc('yt_freeflow_import_guest',{p_credential:credential});if(error)throw Error(error.message);const intent=readBindingIntent(sessionStorage);sessionStorage.setItem(importReceiptKey,JSON.stringify({userId:getUser().id,token:intent?.kind==='freeflow'?intent.token:null,at:Date.now()}));clearGuestDevice(localStorage);clear();await refreshAccess();toast(t('saved_member'));if(options.open!==false)await open('history');return true;}finally{importing=false;if(save?.isConnected)save.disabled=false;}}
- function clear(){repaint=null;chooserPaint=null;guestToken=null;onGuestMode(false);epoch++;accessEpoch++;clearInterval(timer);clearInterval(accessTimer);accessTimer=null;accessLoading=false;inflight=false;availability([]);}
+ function clear(){repaint=null;chooserPaint=null;guestToken=null;onGuestMode(false);epoch++;accessEpoch++;clearTimeout(timer);clearInterval(accessTimer);accessTimer=null;accessLoading=false;inflight=false;availability([]);}
  return {formatError:errorText,mount,open,bind,requestBind,completeMemberLogin,completeGuestLogin,loginFromGuest,syncLanguage,importPending,saveToMember,restore,resumeGuest,clear,refreshAccess,hideGuestView:()=>clear()};
 }
