@@ -15,7 +15,7 @@ test('Last Call uses existing POS entry and preserves Owner ordering',()=>{
  assert.match(ui,/!isOwner\(\)&&!!s.last_call_available/);
  assert.match(cart,/lastCall\?Number\(info.capacity\)/);
  assert.match(cart,/last_call:lastCall/);
- assert.match(read('play/admin/pos/index.html'),/pos\.js\?v=20270101-last-call-v1/);
+ assert.match(read('play/admin/pos/index.html'),/pos\.js\?v=20270102-sync-v1/);
 });
 class Element{
  constructor(){this.children=[];this.attrs={};}

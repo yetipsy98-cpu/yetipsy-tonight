@@ -12,9 +12,10 @@ test('operational audio is restricted to the independent cashier account',()=>{
  assert.match(pos,/canAnnounce:cashierAudio/);
 });
 test('cashier alerts run outside the KDS tab while ordinary refresh retains its schedule',()=>{
- assert.match(kds,/if\(isActive\(\)&&\(canAnnounce\(\)\|\|/);
+ assert.match(kds,/function tick\(\)\{if\(isActive\(\)\)updateReminders\(\)/);
  assert.match(kds,/data\.overdue_repeat_seconds,canAnnounce\(\)/);
- assert.match(pos,/pollCashierOrderAlerts\(\);storeBox/);
+ assert.match(pos,/if\(cashierAudio\(\)\)\{\s*syncRead\('cashier-alerts',[\s\S]*?pollCashierOrderAlerts\(\)/);
+ assert.match(pos,/state.currentTab==='orders'\|\|cashierAudio\(\)/);
  assert.match(pos,/if\(!schedule\|\|!isRefreshWindowOpen\(schedule,new Date\(\)\)\)return/);
 });
 test('bar focus hides only navigation and retains an exit button',()=>{

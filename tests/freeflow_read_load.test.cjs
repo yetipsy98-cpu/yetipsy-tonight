@@ -14,5 +14,5 @@ test('FreeFlow uses shared reads and bounded polling',()=>{
 test('FreeFlow and POS entry points load the updated assets',()=>{
  assert.match(read('play/app.js'),/customer-freeflow\.js\?v=20270101-location-refresh-v2/);
  assert.match(read('play/index.html'),/app\.js\?v=20270101-location-refresh-v2/);
- assert.match(read('play/admin/pos/index.html'),/pos\.js\?v=20270101-last-call-v1/);
+ assert.match(read('play/admin/pos/index.html'),/pos\.js\?v=20270102-sync-v1/);
 });
