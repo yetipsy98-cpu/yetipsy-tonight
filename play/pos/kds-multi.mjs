@@ -1,3 +1,4 @@
+import {readRpc} from './sync-reads.mjs?v=20270102-sync-v1';
 import {compareKdsTimes} from './kds-order.mjs?v=20261231-fifo-v1';
 import {checkKdsOverdue} from './kds-overdue.mjs?v=20261231-voice-queue-v1';
 import {createRefreshGate} from './live-refresh.mjs?v=20261124-live-refresh-v27';
@@ -25,7 +26,7 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  const operations=new Map(),inFlight=new Set();
  const reminded=new Map();
  const storageKey=()=>`yt-kds-operation:${getActor()||''}`;
- const rpc=async(action,payload={})=>{const r=await db.rpc('yt_kds_multi',{p_action:action,p_data:payload});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
+ const rpc=async(action,payload={})=>{const r=await (action==='snapshot'?readRpc(db,'yt_kds_multi',{p_action:action,p_data:payload}):db.rpc('yt_kds_multi',{p_action:action,p_data:payload}));if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
  const gate=createRefreshGate(async()=>{if(!isActive())return;const epoch=generation,rev=revision;const next=await rpc('snapshot');if(epoch!==generation||rev!==revision||!isActive())return;modeRefreshRequired=false;data=next;mount();updateReminders();const nextSignature=JSON.stringify(data);if(nextSignature!==signature||!list.childElementCount){signature=nextSignature;paint();onProgress();}else paintHeader();});
  function mount(){const board=document.getElementById('kdsBoard');if(!board)return;
   if(!host?.isConnected){host=document.createElement('div');host.className='kds-multi-toolbar';const controls=document.getElementById('kdsModeControls');if(controls)controls.append(host);else board.before(host);list=document.createElement('div');list.id='multiKdsBoard';list.className='kds-board kds-multi-board';board.after(list);}
@@ -162,7 +163,8 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
    .finally(()=>{if(readFlight===next)readFlight=null;});
   readFlight=next;return next;
  }
- function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));timer=setInterval(()=>{if(isActive()&&(canAnnounce()||(isKdsVisible()&&!document.hidden)))refresh().catch(()=>{});},10000);}
+ function start(){clearInterval(timer);restore();refresh().catch(e=>notice(errors[e.message]||e.message,true));}
+ function tick(){if(isActive())updateReminders();}
  function clear(){generation++;revision++;readFlight=null;retryAt=0;readFailures=0;gate.clear();clearInterval(timer);clearTimeout(refreshTimer);refreshTimer=null;timer=null;data=null;operations.clear();inFlight.clear();modeRefreshRequired=false;signature='';host?.remove();list?.remove();history?.remove();reminded.clear();host=list=history=null;document.getElementById('kdsBoard')?.classList.remove('kds-multi-legacy-hidden');}
  function isOverdueGroup(key){
   if(!isActive()||!data||data.overdue_voice_enabled===false)return false;
@@ -171,5 +173,5 @@ export function createMultiKds({db,getActor,isActive,isKdsVisible,isManager,isOw
  }
  const servedCount=(kind,id)=>data?.targets?.find(t=>t.kind===kind&&t.target===id)?.units?.filter(u=>u.state==='served').length||0;
  const getThreshold=()=>Math.max(1,Math.min(1440,Number(data?.overdue_threshold_minutes)||5));
- return {start,refresh,clear,servedCount,isOverdueGroup,getThreshold};
+ return {start,tick,refresh,clear,servedCount,isOverdueGroup,getThreshold};
 }

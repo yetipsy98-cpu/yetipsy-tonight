@@ -66,7 +66,7 @@ export function createProductionHistory({db,root,getDay,getActor,isActive,notice
   root.querySelectorAll('[data-production-status]').forEach(b=>b.onclick=()=>{root.querySelectorAll('[data-production-status]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));reset();});
   q('#productionLoadMore').onclick=()=>{if(loading)return;more=true;refresh();};
  }
- function start(){mount();clearInterval(timer);timer=setInterval(()=>{if(isActive()&&!document.hidden)refresh();},5000);}
+ function start(){mount();clearInterval(timer);timer=setInterval(()=>{if(isActive()&&!document.hidden)refresh();},60000);}
  function clear(){averageKey='';averagePending=null;q('.production-average-results').hidden=true;q('#productionAverageStatus').textContent='';q('#productionCalculate').disabled=false;q('#productionAveragePanel').hidden=true;generation++;gate.clear();clearInterval(timer);clearTimeout(searchTimer);timer=searchTimer=null;access=null;rows=[];total=0;more=false;loading=false;loaded=false;q('#kdsHistoryList').replaceChildren();q('#productionHistoryCount').textContent='';q('#productionHistoryStatus').textContent='';}
  return {start,refresh,clear};
 }

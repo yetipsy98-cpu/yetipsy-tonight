@@ -5,6 +5,7 @@ const {webcrypto} = require('node:crypto');
 const path = require('node:path');
 const catalogView=require('../play/pos/catalog-view.mjs');
 const {createRefreshGate,createWorkspaceLiveRefresh}=require('../play/pos/live-refresh.mjs');
+const {createSyncReads,readRpc}=require('../play/pos/sync-reads.mjs');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'play/pos/pos.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'play/admin/pos/index.html'), 'utf8');
@@ -57,7 +58,7 @@ function harness(role='staff') {
  };
  const body=new Element();body.dataset.entry=role==='cashier'?'cashier':'work';
  const query={select(){return this;},not(){return this;},order(){return this;},limit:async()=>({data:[],error:null})};
- const context={mountReasonChoices:()=>({clear(){}}),...catalogView,createRefreshGate,createWorkspaceLiveRefresh,console,crypto:webcrypto,URL,Intl,Option:function(label,value){this.label=label;this.value=value;},navigator:{},location:{href:'https://example.test/play/pos/'},window:{addEventListener(){},YETIPSY_PLAY_CONFIG:{url:'https://test.supabase.co',publishableKey:'sb_publishable_TEST'},confirm:()=>true},document:{body,head:new Element(),getElementById:id=>elements[id]||null,createElement:()=>new Element(),addEventListener(){},visibilityState:'visible'},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},createClient:()=>({rpc,from:()=>query})};
+ const context={createSyncReads,readRpc,...require('../play/pos/voice-queue.mjs'),mountReasonChoices:()=>({clear(){}}),...catalogView,createRefreshGate,createWorkspaceLiveRefresh,console,crypto:webcrypto,AbortController,URL,Intl,Option:function(label,value){this.label=label;this.value=value;},navigator:{},location:{href:'https://example.test/play/pos/'},window:{addEventListener(){},YETIPSY_PLAY_CONFIG:{url:'https://test.supabase.co',publishableKey:'sb_publishable_TEST'},confirm:()=>true},document:{body,head:new Element(),querySelectorAll:()=>[],getElementById:id=>elements[id]||null,createElement:()=>new Element(),addEventListener(){},visibilityState:'visible'},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},createClient:()=>({rpc:(...args)=>{const result=rpc(...args);result.abortSignal=()=>result;return result;},from:()=>query})};
  context.window.supabase={createClient:context.createClient};
  context.createCustomPricing=()=>({open(){},scan(){},openSettings(){},close(){}});
  context.createPlayWork=()=>({mount(){},poll(){},bindOrderClicks(){},refundDecision(){},mapRefresh(){}});

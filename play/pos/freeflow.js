@@ -12,7 +12,14 @@ const stamp=v=>v?new Intl.DateTimeFormat('zh-MY',{timeZone:'Asia/Kuala_Lumpur',m
 export function createFreeflowWork({db,isOwner,isCashier,getBusinessDay,qrLibrary,notice,onQueueChange,onNewOrder,onOpenWorkspace,onOrdersChanged=async()=>{},canOperate=()=>isCashier(),getUserId=()=>'',onCatalogChanged=async()=>{},onGoToUnpaid=()=>{}}){
  let bindingOverlay=null,overlay=null,scanner=null,seen=null,queueRoot=null,day=null,view='groups',selectedOrder=null,loading=false,epoch=0,qrTimer=null,bindingMonitor=null,codeEpoch=0,processing=false,activeGroup=null,groupFilter='all',groupSearch='',groupOverflow=null,settingsTab='packages';
  const releaseGroupScroll=()=>{if(groupOverflow!==null){document.documentElement.style.overflow=groupOverflow;groupOverflow=null;}};
- const rpc=async(action,data={})=>{const r=await db.rpc('yt_freeflow',{p_action:action,p_data:data});if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;};
+ const rpc=async(action,data={})=>{
+  const query=db.rpc('yt_freeflow',{p_action:action,p_data:data});
+  // Bound read requests only. Mutations keep their existing reconciliation flow.
+  const controller=['manage','queue'].includes(action)?new AbortController():null;
+  const timer=controller?setTimeout(()=>controller.abort(),15000):null;
+  try{const r=await (controller?query.abortSignal(controller.signal):query);if(r.error)throw Object.assign(Error(r.error.message),{code:r.error.code});return r.data;}
+  finally{if(timer!==null)clearTimeout(timer);}
+ };
  const stopCode=()=>{clearInterval(qrTimer);qrTimer=null;bindingMonitor?.stop();bindingMonitor=null;codeEpoch++;};
  const bindingStatus=async(id,token=null)=>{const r=await db.rpc('yt_freeflow_binding_status',{p_session:id,p_token:token});if(r.error)throw Error(r.error.message);if(!Array.isArray(r.data?.members))throw Error('绑定状态读取失败');return r.data;};
  const supply=createFreeflowSupply({db,notice,onQueueChanged:()=>poll()});
@@ -24,7 +31,16 @@ export function createFreeflowWork({db,isOwner,isCashier,getBusinessDay,qrLibrar
  async function open(orderId=null,workspace=null){await close();selectedOrder=orderId;activeGroup=null;groupFilter='all';groupSearch='';day=getBusinessDay();view='groups';overlay=document.createElement('section');overlay.className=workspace?'ff-manager ff-workspace':'ff-manager';if(!workspace){overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');}overlay.dataset.embedded=workspace?'true':'false';overlay.setAttribute('aria-label','FreeFlow 管理');(workspace||document.body).append(overlay);await render();}
  async function render(){if(!overlay)return;stopCode();await stopScan();const el=overlay;if(!el.querySelector('.ff-shell'))el.innerHTML=`<div class="ff-shell"><div class="ff-card-head"><div><p class="kicker">FREEFLOW</p><h2>FreeFlow 分组</h2></div><button type="button" class="quiet" id="ffClose">${el.dataset.embedded==='true'?'刷新':'关闭'}</button></div><p class="ff-work-subtitle">点开一组，查看顾客与操作。</p><p id="ffError" role="status"></p><div id="ffBody">正在读取…</div></div>`;
  el.querySelector('#ffClose').onclick=guard(()=>el.dataset.embedded==='true'?render():close());
- if(view==='menus')await menus(el);else await groups(el);
+ try{
+   if(view==='menus')await menus(el);else await groups(el);
+   if(el===overlay){const status=el.querySelector('#ffError');if(status)status.textContent='';}
+  }catch(error){
+   if(el!==overlay)return;
+   const status=el.querySelector('#ffError'),body=el.querySelector('#ffBody');
+   if(status){status.textContent='读取失败，请检查网络后重试。已保留上次资料。 ';const retry=document.createElement('button');retry.type='button';retry.className='quiet';retry.textContent='重试';retry.onclick=()=>render().catch(()=>{});status.append(retry);}
+   if(body?.textContent==='正在读取…')body.textContent='暂时无法读取分组。';
+   throw error;
+  }
  }
  async function menus(el,reload=render){const data=await rpc('menus');if(!el.isConnected)return;const root=el.querySelector('#ffBody');const count=el.querySelector('[data-ff-settings-count="menus"]');if(count)count.textContent=data.menus.length;
  root.innerHTML=`<header class="ff-settings-section-head"><div><h3>供应菜单</h3><p>选择酒款，设置顾客点酒时段。</p></div><button type="button" class="primary" id="ffMenuNew">＋ 新建菜单</button></header><div class="ff-settings-menu-list">${data.menus.map(m=>`<button type="button" data-ff-menu-edit="${esc(m.id)}" class="ff-settings-item" aria-pressed="false"><div class="ff-settings-item-top"><strong>${esc(m.name)}</strong><span class="ff-settings-status ${m.active?'is-active':''}">${m.active?'启用':'停用'}</span></div><div class="ff-settings-item-meta"><span>${esc(m.start_time.slice(0,5))} – ${esc(m.end_time.slice(0,5))}${m.end_time<=m.start_time?' · 次日':''}</span><span>${m.product_ids?.length||0} 款酒</span></div><small>${m.valid_from||m.valid_to?esc((m.valid_from||'不限开始')+' — '+(m.valid_to||'不限结束')):'不限日期'}</small></button>`).join('')||'<div class="ff-settings-empty"><h4>还没有供应菜单</h4><p>先选择酒款与时段，再绑定到套餐。</p></div>'}</div><div id="ffMenuForm" class="ff-settings-editor" aria-live="polite"></div><details class="ff-settings-help"><summary>设置生效规则</summary><p>时段控制顾客点酒，不限制 POS 下单与收款。跨午夜自动延续到次日。</p><p>时段与日期用于之后开通的场次；酒款供应与菜单启用状态即时生效。</p></details>`;
