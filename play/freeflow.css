@@ -216,3 +216,6 @@ html:has(.ff-manager){scrollbar-gutter:stable}.bottom-sheet:has(.ff-shop){scroll
 .ff-holiday-settings>label:not(.ff-settings-toggle),.ff-holiday-settings .ff-pair>label{display:grid;gap:6px}
 .ff-holiday-settings input{min-width:0}
 @media(max-width:600px){.ff-settings .ff-settings-tabs>button{padding:9px 6px}.ff-settings .ff-settings-tabs strong{font-size:14px}.ff-settings .ff-settings-tabs small{font-size:11px}}
+
+/* Optional order notes show guidance only while the field is empty. */
+.ff-note-field textarea::placeholder{color:#a5af9d;opacity:.85;line-height:1.5}

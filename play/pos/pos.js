@@ -13,7 +13,7 @@ import {catalogModel,catalogMarkup,syncCatalogSelection} from './catalog-view.mj
 import {createRefreshGate,createWorkspaceLiveRefresh} from './live-refresh.mjs?v=20270102-sync-v1';
 import {createSyncReads,readRpc} from './sync-reads.mjs?v=20270102-sync-v1';
 import {createOrderAppender} from './order-append.js?v=20261218-category-benefits-v1';
-import {createFreeflowWork} from './freeflow.js?v=20270102-role-v1';
+import {createFreeflowWork} from './freeflow.js?v=20270102-ff-note-hint-v1';
 import {createPlayWork} from './play-upgrade.js?v=20261231-cashier-alerts-v1';
 import {isRefreshWindowOpen} from './refresh-schedule.mjs?v=20261016-refresh-settings-v1';
 import {revisionSummary,benefitSummary,revisionHistory,revisionChangesMarkup} from './owner-order-edit.js?v=20261125-revision-ui-v33';
